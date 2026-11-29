@@ -14,9 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +27,10 @@ import com.rikodev.sync.nexmesh.core.protocol.model.RemoteVaultFileItem
 import com.rikodev.sync.nexmesh.core.protocol.model.RemoteVaultListResponse
 import com.rikodev.sync.nexmesh.core.vdfs.storage.SharedStorageEntry
 import com.rikodev.sync.nexmesh.feature.ui.components.GlassCard
+import com.rikodev.sync.nexmesh.feature.ui.components.GlassIcon
+import com.rikodev.sync.nexmesh.feature.ui.components.GlassIconType
 import com.rikodev.sync.nexmesh.feature.ui.components.LiquidGlassPillButton
+import com.rikodev.sync.nexmesh.feature.ui.components.NexMeshAnimatedLogo
 import com.rikodev.sync.nexmesh.feature.ui.theme.LocalNexMeshPalette
 
 @Composable
@@ -46,6 +47,7 @@ fun StorageScreen(
     onOpenRemoteFolder: (RemoteVaultFileItem) -> Unit,
     onStreamOpenRemoteFile: (RemoteVaultFileItem) -> Unit,
     onOpenSystemFiles: () -> Unit,
+    onOpenInAppExplorer: () -> Unit,
     onSelectFolder: () -> Unit,
     onSelectFiles: () -> Unit,
     onRemoveSharedEntry: (String) -> Unit,
@@ -58,8 +60,8 @@ fun StorageScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         headerContent()
 
@@ -77,12 +79,12 @@ fun StorageScreen(
             )
         }
 
-        // Section 1: Live Remote Storage Phone Browser
+        // Section 1: Live Remote Storage Phone Browser + Integrated In-App Explorer entry point
         GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, elevated = true) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(18.dp),
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
@@ -119,6 +121,7 @@ fun StorageScreen(
                     )
                 }
 
+                // Back + Open in Android Files row (per 1000395717.png)
                 if (connectedStoragePhoneName != null) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -138,7 +141,66 @@ fun StorageScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
+                }
 
+                // Dedicated Integrated "In-App Explorer" button directly below Back & Open in Android Files (matches 1000395717.png)
+                GlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenInAppExplorer() },
+                    cornerRadius = 20.dp,
+                    elevated = true,
+                    topColor = p.accentPillTop,
+                    bottomColor = p.accentPillBottom
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            GlassIcon(type = GlassIconType.FOLDER, size = 30.dp)
+                            Column {
+                                Text(
+                                    text = "In-App Explorer",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = p.inkPrimary
+                                )
+                                Text(
+                                    text = "Browse, view & edit Shared Storage files",
+                                    fontSize = 11.sp,
+                                    color = p.inkSecondary
+                                )
+                            }
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = "Open In-App Explorer",
+                            tint = p.inkAccent,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+
+                if (isLoadingRemoteVault) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        NexMeshAnimatedLogo(size = 36.dp, animate = true)
+                        Spacer(modifier = Modifier.size(10.dp))
+                        Text("Loading live folders...", fontSize = 12.sp, color = p.inkSecondary)
+                    }
+                } else if (connectedStoragePhoneName != null) {
                     val items = remoteVault?.files.orEmpty()
                     if (items.isEmpty()) {
                         Text(
@@ -149,6 +211,12 @@ fun StorageScreen(
                     } else {
                         items.forEach { item ->
                             val sizeMb = item.sizeBytes / (1024.0 * 1024.0)
+                            val iconType = when {
+                                item.isDirectory -> GlassIconType.FOLDER
+                                item.mimeType.startsWith("image/") -> GlassIconType.IMAGE
+                                item.mimeType.startsWith("video/") -> GlassIconType.VIDEO
+                                else -> GlassIconType.FILE
+                            }
                             GlassCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -160,7 +228,7 @@ fun StorageScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                        .padding(horizontal = 14.dp, vertical = 11.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -169,21 +237,20 @@ fun StorageScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
-                                        Icon(
-                                            imageVector = if (item.isDirectory) Icons.Rounded.Folder else Icons.Rounded.Description,
-                                            contentDescription = null,
-                                            tint = if (item.isDirectory) p.accentPrimary else p.inkSecondary,
-                                            modifier = Modifier.size(22.dp)
-                                        )
+                                        GlassIcon(type = iconType, size = 28.dp)
                                         Column {
                                             Text(
                                                 text = item.name,
                                                 fontSize = 14.sp,
-                                                fontWeight = FontWeight.Medium,
+                                                fontWeight = FontWeight.SemiBold,
                                                 color = p.inkPrimary
                                             )
                                             Text(
-                                                text = if (item.isDirectory) "Live Remote Folder" else String.format("%.2f MB • Live Stream", sizeMb),
+                                                text = if (item.isDirectory) {
+                                                    "Live Remote Folder"
+                                                } else {
+                                                    String.format("%.2f MB • Stream Live", sizeMb)
+                                                },
                                                 fontSize = 11.sp,
                                                 color = p.inkSecondary
                                             )
@@ -203,16 +270,7 @@ fun StorageScreen(
             }
         }
 
-        if (!statusMessage.isNullOrBlank()) {
-            Text(
-                text = statusMessage,
-                fontSize = 12.sp,
-                color = p.inkAccent,
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
-        }
-
-        // Section 2: Selective Sharing From This Phone (Select Folder & Select Files)
+        // Section 2: Selective Sharing Controls (This Phone as Storage Phone)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -231,7 +289,16 @@ fun StorageScreen(
             )
         }
 
-        // Shared Folders List
+        if (!statusMessage.isNullOrBlank()) {
+            Text(
+                text = statusMessage,
+                fontSize = 12.sp,
+                color = p.inkAccent,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        }
+
+        // Section 3: Shared Folders on This Phone
         GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
             Column(
                 modifier = Modifier
@@ -239,30 +306,67 @@ fun StorageScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    text = "Shared Folders (${sharedFolders.size})",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = p.inkPrimary
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    GlassIcon(type = GlassIconType.FOLDER, size = 24.dp)
+                    Text(
+                        text = "Shared Folders (${sharedFolders.size})",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = p.inkPrimary
+                    )
+                }
                 if (sharedFolders.isEmpty()) {
                     Text(
-                        text = "No folders selected yet. Tap 'Select Folder' to choose a folder on this phone to share with your Main Phone.",
+                        text = "No folders selected yet. Tap 'Select Folder' to share a specific folder without exposing your entire device.",
                         fontSize = 12.sp,
                         color = p.inkSecondary
                     )
                 } else {
                     sharedFolders.forEach { entry ->
-                        SharedEntryRow(
-                            entry = entry,
-                            onRemove = { onRemoveSharedEntry(entry.id) }
-                        )
+                        GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 16.dp) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    GlassIcon(type = GlassIconType.FOLDER, size = 26.dp)
+                                    Column {
+                                        Text(
+                                            text = entry.displayName,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = p.inkPrimary
+                                        )
+                                        Text(
+                                            text = if (entry.hasWriteAccess) "Read & Write • Persisted" else "Read-Only • Persisted",
+                                            fontSize = 11.sp,
+                                            color = p.inkSecondary
+                                        )
+                                    }
+                                }
+                                LiquidGlassPillButton(
+                                    text = "Remove",
+                                    onClick = { onRemoveSharedEntry(entry.id) },
+                                    isPrimary = false
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
 
-        // Shared Files List
+        // Section 4: Shared Files on This Phone
         GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
             Column(
                 modifier = Modifier
@@ -270,81 +374,67 @@ fun StorageScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    text = "Shared Files (${sharedFiles.size})",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = p.inkPrimary
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    GlassIcon(type = GlassIconType.FILE, size = 24.dp)
+                    Text(
+                        text = "Shared Files (${sharedFiles.size})",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = p.inkPrimary
+                    )
+                }
                 if (sharedFiles.isEmpty()) {
                     Text(
-                        text = "No individual files selected. Tap 'Select Files' to share specific files without exposing whole folders.",
+                        text = "No individual files selected. Tap 'Select Files' to share one or more specific files.",
                         fontSize = 12.sp,
                         color = p.inkSecondary
                     )
                 } else {
                     sharedFiles.forEach { entry ->
-                        SharedEntryRow(
-                            entry = entry,
-                            onRemove = { onRemoveSharedEntry(entry.id) }
-                        )
+                        val sizeMb = entry.sizeBytes / (1024.0 * 1024.0)
+                        GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 16.dp) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    GlassIcon(type = GlassIconType.FILE, size = 26.dp)
+                                    Column {
+                                        Text(
+                                            text = entry.displayName,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = p.inkPrimary
+                                        )
+                                        Text(
+                                            text = String.format("%.2f MB • Original stays on device", sizeMb),
+                                            fontSize = 11.sp,
+                                            color = p.inkSecondary
+                                        )
+                                    }
+                                }
+                                LiquidGlassPillButton(
+                                    text = "Remove",
+                                    onClick = { onRemoveSharedEntry(entry.id) },
+                                    isPrimary = false
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(98.dp).navigationBarsPadding())
-    }
-}
-
-@Composable
-private fun SharedEntryRow(
-    entry: SharedStorageEntry,
-    onRemove: () -> Unit
-) {
-    val p = LocalNexMeshPalette.current
-    GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 16.dp) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                modifier = Modifier.weight(1f).padding(end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Icon(
-                    imageVector = if (entry.isFolder) Icons.Rounded.Folder else Icons.Rounded.Description,
-                    contentDescription = null,
-                    tint = if (entry.isFolder) p.accentPrimary else p.inkSecondary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Column {
-                    Text(
-                        text = entry.displayName,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = p.inkPrimary
-                    )
-                    Text(
-                        text = if (entry.isFolder) {
-                            "Original Device • Access Granted"
-                        } else {
-                            String.format("%.2f MB • Original File", entry.sizeBytes / (1024.0 * 1024.0))
-                        },
-                        fontSize = 11.sp,
-                        color = p.statusOnline
-                    )
-                }
-            }
-            LiquidGlassPillButton(
-                text = "Remove",
-                onClick = onRemove,
-                isPrimary = false
-            )
-        }
     }
 }

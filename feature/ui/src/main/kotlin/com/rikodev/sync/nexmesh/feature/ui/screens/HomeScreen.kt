@@ -25,6 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rikodev.sync.nexmesh.feature.ui.components.GlassCard
+import com.rikodev.sync.nexmesh.feature.ui.components.GlassIcon
+import com.rikodev.sync.nexmesh.feature.ui.components.GlassIconType
 import com.rikodev.sync.nexmesh.feature.ui.components.LiquidGlassPillButton
 import com.rikodev.sync.nexmesh.feature.ui.theme.LocalNexMeshPalette
 
@@ -52,7 +54,7 @@ fun HomeScreen(
         isActingAsMain && isActingAsStorage -> "Main & Storage Phone"
         isActingAsMain -> "Main Phone"
         isActingAsStorage -> "Storage Phone"
-        else -> "Auto-Detect Ready"
+        else -> "Storage Status"
     }
 
     val isLive = isActingAsMain || isActingAsStorage
@@ -61,34 +63,43 @@ fun HomeScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         headerContent()
 
-        // Hero Liquid Glass Storage Card (Automatically adapts to Main Phone or Storage Phone)
+        // Hero Frosted Glass Card matching 1000395729.jpg & 1000395705.jpg proportions
         GlassCard(
             modifier = Modifier.fillMaxWidth(),
-            cornerRadius = 28.dp,
+            cornerRadius = 26.dp,
             elevated = true
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = detectedRoleLabel,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = p.inkAccent
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        GlassIcon(
+                            type = if (isActingAsMain) GlassIconType.CLOUD else GlassIconType.SERVER,
+                            size = 26.dp
+                        )
+                        Text(
+                            text = detectedRoleLabel,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = p.inkSecondary
+                        )
+                    }
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
@@ -109,7 +120,7 @@ fun HomeScreen(
                         Text(
                             text = when {
                                 isActingAsMain -> "Connected"
-                                isActingAsStorage -> "Sharing Live"
+                                isActingAsStorage -> "Live"
                                 else -> "Standby"
                             },
                             fontSize = 11.sp,
@@ -122,10 +133,10 @@ fun HomeScreen(
                 Text(
                     text = when {
                         isActingAsMain -> String.format("%.1f GB Free", remoteGb)
-                        isActingAsStorage -> "$localSharedFolderCount Folders • $localSharedFileCount Files"
+                        isActingAsStorage -> "$localSharedFolderCount Folders Shared"
                         else -> "Live Virtual Storage"
                     },
-                    fontSize = 30.sp,
+                    fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
                     color = p.inkPrimary
                 )
@@ -133,11 +144,11 @@ fun HomeScreen(
                 Text(
                     text = when {
                         isActingAsMain ->
-                            "Streaming live from $connectedStoragePhoneName • Original files stay on your Storage Phone."
+                            "Streaming live from $connectedStoragePhoneName without copying files locally."
                         isActingAsStorage ->
-                            "This phone is sharing selected folders and files on demand. Pair or reconnect from your Main Phone."
+                            "Selected folders and files remain on this device and stream on demand."
                         else ->
-                            "Pair another phone via QR or Link to stream its storage, or pick folders in Storage to share this phone automatically."
+                            "Connect a phone via QR or Link, or pick folders in Storage to share this phone automatically."
                     },
                     fontSize = 12.sp,
                     color = p.inkSecondary
@@ -168,7 +179,7 @@ fun HomeScreen(
                             modifier = Modifier.weight(1f)
                         )
                         LiquidGlassPillButton(
-                            text = "Share Folders",
+                            text = "Manage Storage",
                             onClick = onManageStorageClick,
                             isPrimary = false,
                             modifier = Modifier.weight(1f)
@@ -178,23 +189,46 @@ fun HomeScreen(
             }
         }
 
-        // Compact Asymmetric Metrics Row
+        // Balanced Asymmetric Metric Cards with Glassmorphism Icons
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            GlassCard(modifier = Modifier.weight(1f), cornerRadius = 20.dp) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Remote Storage", fontSize = 12.sp, color = p.inkSecondary)
-                    Text("$connectedStorageCount Connected", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = p.inkPrimary)
+            GlassCard(modifier = Modifier.weight(1f), cornerRadius = 22.dp) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        GlassIcon(type = GlassIconType.DEVICES, size = 24.dp)
+                        Text("Storage Phones", fontSize = 12.sp, color = p.inkSecondary)
+                    }
+                    Text(
+                        text = "$connectedStorageCount Connected",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = p.inkPrimary
+                    )
                 }
             }
-            GlassCard(modifier = Modifier.weight(1f), cornerRadius = 20.dp) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Shared Here", fontSize = 12.sp, color = p.inkSecondary)
+            GlassCard(modifier = Modifier.weight(1f), cornerRadius = 22.dp) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        GlassIcon(type = GlassIconType.SHARE, size = 24.dp)
+                        Text("Shared Here", fontSize = 12.sp, color = p.inkSecondary)
+                    }
                     Text(
-                        "$localSharedFolderCount Folders • $localSharedFileCount Files",
-                        fontSize = 15.sp,
+                        text = "$localSharedFolderCount Folders • $localSharedFileCount Files",
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = p.inkPrimary
                     )
@@ -202,20 +236,26 @@ fun HomeScreen(
             }
         }
 
-        // Recent Storage Activity
+        // Recent Activity Card
         GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(18.dp),
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "Recent Activity",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = p.inkPrimary
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    GlassIcon(type = GlassIconType.SUCCESS, size = 22.dp)
+                    Text(
+                        text = "Recent Activity",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = p.inkPrimary
+                    )
+                }
                 if (recentActivity.isEmpty()) {
                     Text(
                         text = "No storage activity yet. Connect a phone or share a folder to get started.",

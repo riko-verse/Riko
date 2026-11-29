@@ -98,6 +98,12 @@ class AppContainer(context: Context) {
         vaultMetaProvider = { fileId -> safVaultMountManager.getFileMetadata(fileId) },
         vaultFileOpener = { fileId -> safVaultMountManager.openMountedFileInputStream(fileId) },
         vaultPfdOpener = { fileId -> safVaultMountManager.openReadOnlyFileDescriptor(fileId) },
+        vaultMkdirHandler = { parentId, name -> safVaultMountManager.createFolder(parentId, name) },
+        vaultCreateFileHandler = { parentId, name, mime -> safVaultMountManager.createFile(parentId, name, mime) },
+        vaultWriteHandler = { fileId, bytes -> safVaultMountManager.writeFileBytes(fileId, bytes) },
+        vaultRenameHandler = { fileId, newName -> safVaultMountManager.renameEntry(fileId, newName) },
+        vaultDeleteHandler = { fileId -> safVaultMountManager.deleteEntry(fileId) },
+        vaultTransferOpHandler = { srcId, dstId, move -> safVaultMountManager.copyOrMoveEntry(srcId, dstId, move) },
         onPendingChallenge = { challenge ->
             _pendingIncomingChallenge.value = challenge
         }

@@ -14,6 +14,11 @@ import com.rikodev.sync.nexmesh.core.protocol.model.PairConfirmRequest
 import com.rikodev.sync.nexmesh.core.protocol.model.PairConfirmResponse
 import com.rikodev.sync.nexmesh.core.protocol.model.PairInitRequest
 import com.rikodev.sync.nexmesh.core.protocol.model.PairInitResponse
+import com.rikodev.sync.nexmesh.core.protocol.model.RemoteCreateFileRequest
+import com.rikodev.sync.nexmesh.core.protocol.model.RemoteFileOpResponse
+import com.rikodev.sync.nexmesh.core.protocol.model.RemoteMkdirRequest
+import com.rikodev.sync.nexmesh.core.protocol.model.RemoteRenameRequest
+import com.rikodev.sync.nexmesh.core.protocol.model.RemoteTransferOpRequest
 import com.rikodev.sync.nexmesh.core.protocol.model.RemoteVaultFileItem
 import com.rikodev.sync.nexmesh.core.protocol.model.RemoteVaultListResponse
 import com.rikodev.sync.nexmesh.core.protocol.model.TransferInitRequest
@@ -41,12 +46,14 @@ import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondBytesWriter
 import io.ktor.server.response.respondFile
+import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.head
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.routing
 import io.ktor.utils.io.readFully
+import io.ktor.utils.io.toByteArray
 import io.ktor.utils.io.readInt
 import io.ktor.utils.io.writeFully
 import io.ktor.utils.io.writeInt
@@ -81,6 +88,12 @@ class SwarmNodeServer(
     private val vaultMetaProvider: (fileId: String) -> RemoteVaultFileItem? = { null },
     private val vaultFileOpener: (fileId: String) -> Pair<String, InputStream>? = { null },
     private val vaultPfdOpener: (fileId: String) -> ParcelFileDescriptor? = { null },
+    private val vaultMkdirHandler: (parentId: String?, name: String) -> RemoteFileOpResponse = { _, _ -> RemoteFileOpResponse(false, "Not supported") },
+    private val vaultCreateFileHandler: (parentId: String?, name: String, mimeType: String) -> RemoteFileOpResponse = { _, _, _ -> RemoteFileOpResponse(false, "Not supported") },
+    private val vaultWriteHandler: (fileId: String, bytes: ByteArray) -> RemoteFileOpResponse = { _, _ -> RemoteFileOpResponse(false, "Not supported") },
+    private val vaultRenameHandler: (fileId: String, newName: String) -> RemoteFileOpResponse = { _, _ -> RemoteFileOpResponse(false, "Not supported") },
+    private val vaultDeleteHandler: (fileId: String) -> RemoteFileOpResponse = { RemoteFileOpResponse(false, "Not supported") },
+    private val vaultTransferOpHandler: (sourceFileId: String, targetParentId: String, move: Boolean) -> RemoteFileOpResponse = { _, _, _ -> RemoteFileOpResponse(false, "Not supported") },
     private val onPendingChallenge: (PendingPairingChallenge) -> Unit = {}
 ) {
     private var server: EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration>? = null
@@ -498,6 +511,81 @@ class SwarmNodeServer(
                 )
             }
 
+
+            post("/v1/vault/mkdir") {
+                val sessionId = call.request.headers["X-NexMesh-Session"]
+                if (sessionId == null || sessionManager.getActiveSession(sessionId) == null) {
+                    call.respond(HttpStatusCode.Unauthorized)
+                    return@post
+                }
+                val req = call.receive<RemoteMkdirRequest>()
+                call.respond(vaultMkdirHandler(req.parentId, req.name))
+            }
+
+            post("/v1/vault/create-file") {
+                val sessionId = call.request.headers["X-NexMesh-Session"]
+                if (sessionId == null || sessionManager.getActiveSession(sessionId) == null) {
+                    call.respond(HttpStatusCode.Unauthorized)
+                    return@post
+                }
+                val req = call.receive<RemoteCreateFileRequest>()
+                call.respond(vaultCreateFileHandler(req.parentId, req.name, req.mimeType))
+            }
+
+            put("/v1/vault/write/{fileId}") {
+                val sessionId = call.request.headers["X-NexMesh-Session"]
+                val session = sessionId?.let { sessionManager.getActiveSession(it) }
+                if (session == null) {
+                    call.respond(HttpStatusCode.Unauthorized)
+                    return@put
+                }
+                val fileId = call.parameters["fileId"] ?: return@put call.respond(HttpStatusCode.BadRequest)
+                val seq = call.request.queryParameters["seq"]?.toIntOrNull() ?: 1
+                val encrypted = call.receiveChannel().toByteArray()
+                val aad = "write:$fileId:$seq".toByteArray(Charsets.UTF_8)
+                val plain = runCatching {
+                    session.cipher.decryptFrame(
+                        ciphertextWithTag = encrypted,
+                        offset = 0,
+                        length = encrypted.size,
+                        chunkIndex = VAULT_WRITE_CHANNEL,
+                        frameSeq = seq,
+                        aad = aad
+                    )
+                }.getOrNull() ?: return@put call.respond(HttpStatusCode.Forbidden, RemoteFileOpResponse(false, "Decryption failed"))
+                call.respond(vaultWriteHandler(fileId, plain))
+            }
+
+            post("/v1/vault/rename") {
+                val sessionId = call.request.headers["X-NexMesh-Session"]
+                if (sessionId == null || sessionManager.getActiveSession(sessionId) == null) {
+                    call.respond(HttpStatusCode.Unauthorized)
+                    return@post
+                }
+                val req = call.receive<RemoteRenameRequest>()
+                call.respond(vaultRenameHandler(req.fileId, req.newName))
+            }
+
+            delete("/v1/vault/delete/{fileId}") {
+                val sessionId = call.request.headers["X-NexMesh-Session"]
+                if (sessionId == null || sessionManager.getActiveSession(sessionId) == null) {
+                    call.respond(HttpStatusCode.Unauthorized)
+                    return@delete
+                }
+                val fileId = call.parameters["fileId"] ?: return@delete call.respond(HttpStatusCode.BadRequest)
+                call.respond(vaultDeleteHandler(fileId))
+            }
+
+            post("/v1/vault/transfer-op") {
+                val sessionId = call.request.headers["X-NexMesh-Session"]
+                if (sessionId == null || sessionManager.getActiveSession(sessionId) == null) {
+                    call.respond(HttpStatusCode.Unauthorized)
+                    return@post
+                }
+                val req = call.receive<RemoteTransferOpRequest>()
+                call.respond(vaultTransferOpHandler(req.sourceFileId, req.targetParentId, req.move))
+            }
+
             get("/v1/transfer/{id}/download") {
                 val sessionId = call.request.headers["X-NexMesh-Session"]
                 if (sessionId == null || sessionManager.getActiveSession(sessionId) == null) {
@@ -516,5 +604,6 @@ class SwarmNodeServer(
     companion object {
         const val VAULT_DOWNLOAD_CHANNEL = 0x7E00
         const val VAULT_RANGE_CHANNEL = 0x7D00
+        const val VAULT_WRITE_CHANNEL = 0x7C00
     }
 }

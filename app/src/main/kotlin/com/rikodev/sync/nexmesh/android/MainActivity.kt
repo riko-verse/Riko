@@ -15,7 +15,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -27,9 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,8 +50,14 @@ import com.rikodev.sync.nexmesh.android.provider.NexMeshDocumentsProvider
 import com.rikodev.sync.nexmesh.core.network.discovery.HotspotGatewayScanner
 import com.rikodev.sync.nexmesh.core.protocol.model.QrPairingUri
 import com.rikodev.sync.nexmesh.core.protocol.model.RemoteVaultFileItem
+import com.rikodev.sync.nexmesh.feature.explorer.backend.SharedExplorerBackend
+import com.rikodev.sync.nexmesh.feature.explorer.model.ExplorerSource
+import com.rikodev.sync.nexmesh.feature.explorer.ui.ExplorerScreen
 import com.rikodev.sync.nexmesh.feature.ui.components.ExitConfirmationDialog
 import com.rikodev.sync.nexmesh.feature.ui.components.FloatingGlassDock
+import com.rikodev.sync.nexmesh.feature.ui.components.GlassIcon
+import com.rikodev.sync.nexmesh.feature.ui.components.GlassIconType
+import com.rikodev.sync.nexmesh.feature.ui.components.NexMeshAnimatedLogo
 import com.rikodev.sync.nexmesh.feature.ui.components.NexMeshTab
 import com.rikodev.sync.nexmesh.feature.ui.components.QrScannerOverlay
 import com.rikodev.sync.nexmesh.feature.ui.components.RikoSwitchState
@@ -109,6 +110,21 @@ private fun NexMeshRootApp(
     val currentTab = backStack.last()
     var showExitDialog by remember { mutableStateOf(false) }
     var showQrScanner by remember { mutableStateOf(false) }
+    var showInAppExplorer by remember { mutableStateOf(false) }
+
+    val explorerBackend = remember(container) {
+        SharedExplorerBackend(
+            appContext = container.appContext,
+            safVaultMountManager = container.safVaultMountManager,
+            controllerClient = container.controllerClient,
+            documentsAuthority = NexMeshDocumentsProvider.AUTHORITY,
+            activeSessionProvider = {
+                val sess = runtime.activeSession.value
+                val host = runtime.activePeerHost.value
+                if (sess != null && host != null) Triple(sess, host, runtime.activePeerPort.value) else null
+            }
+        )
+    }
 
     fun navigateTo(tab: NexMeshTab) {
         if (tab == currentTab) return
@@ -144,7 +160,7 @@ private fun NexMeshRootApp(
     val sharedFolders = remember(sharedEntries) { sharedEntries.filter { it.isFolder } }
     val sharedFiles = remember(sharedEntries) { sharedEntries.filter { !it.isFolder } }
 
-    BackHandler(enabled = true) {
+    BackHandler(enabled = !showInAppExplorer) {
         when {
             showQrScanner -> showQrScanner = false
             showExitDialog -> showExitDialog = false
@@ -170,7 +186,6 @@ private fun NexMeshRootApp(
         }
     }
 
-    // Reliable SAF Folder Picker (fixes "Select This Folder" persistence across Android 7–15)
     val folderPickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -182,7 +197,6 @@ private fun NexMeshRootApp(
         }
     }
 
-    // Reliable SAF Multi-File Picker (zero file duplication)
     val multiFilePickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -296,7 +310,6 @@ private fun NexMeshRootApp(
         }
     }
 
-    // Automatically start background storage sharing on startup if this phone already has shared folders/files
     LaunchedEffect(sharedEntries.size) {
         if (sharedEntries.isNotEmpty()) {
             runtime.ensureListeningForPeers()
@@ -331,6 +344,20 @@ private fun NexMeshRootApp(
         }
     }
 
+    // Integrated In-App Shared Storage Explorer (no separate Activity)
+    if (showInAppExplorer) {
+        ExplorerScreen(
+            backend = explorerBackend,
+            connectedPhoneName = activeSession?.peerDeviceName,
+            initialSource = if (activeSession != null) ExplorerSource.REMOTE_STORAGE else ExplorerSource.LOCAL_SHARED,
+            onAuthorizeLocalFolder = { launchFolderPicker() },
+            onCloseExplorer = { showInAppExplorer = false }
+        )
+        return
+    }
+
+    val isAppBusy = isLoadingRemoteVault || isBenchmarkRunning || storageProviderSwitchState == RikoSwitchState.ENGAGING
+
     val header: @Composable () -> Unit = {
         val p = LocalNexMeshPalette.current
         Row(
@@ -342,10 +369,9 @@ private fun NexMeshRootApp(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_nexmesh_logo),
-                    contentDescription = "NexMesh Logo",
-                    modifier = Modifier.size(34.dp)
+                NexMeshAnimatedLogo(
+                    size = 36.dp,
+                    animate = isAppBusy
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
@@ -357,7 +383,7 @@ private fun NexMeshRootApp(
             }
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(40.dp)
                     .liquidGlassSurface(
                         shape = CircleShape,
                         topColor = p.glassElevatedTop,
@@ -368,11 +394,10 @@ private fun NexMeshRootApp(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Shield,
-                    contentDescription = "Encrypted Connection Status",
-                    tint = if (activeSession != null) p.statusOnline else p.inkSecondary,
-                    modifier = Modifier.size(18.dp)
+                GlassIcon(
+                    type = GlassIconType.SHIELD,
+                    size = 22.dp,
+                    active = activeSession != null
                 )
             }
         }
@@ -408,6 +433,7 @@ private fun NexMeshRootApp(
                     onOpenRemoteFolder = { folder -> runtime.openRemoteSubfolder(folder) },
                     onStreamOpenRemoteFile = { item -> streamOpenRemoteFile(item) },
                     onOpenSystemFiles = { openSystemFilesApp() },
+                    onOpenInAppExplorer = { showInAppExplorer = true },
                     onSelectFolder = { launchFolderPicker() },
                     onSelectFiles = { launchMultiFilePicker() },
                     onRemoveSharedEntry = { entryId -> runtime.removeSharedEntry(entryId) },

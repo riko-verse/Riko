@@ -6,6 +6,11 @@ import com.rikodev.sync.nexmesh.core.protocol.model.PairConfirmRequest
 import com.rikodev.sync.nexmesh.core.protocol.model.PairConfirmResponse
 import com.rikodev.sync.nexmesh.core.protocol.model.PairInitRequest
 import com.rikodev.sync.nexmesh.core.protocol.model.PairInitResponse
+import com.rikodev.sync.nexmesh.core.protocol.model.RemoteCreateFileRequest
+import com.rikodev.sync.nexmesh.core.protocol.model.RemoteFileOpResponse
+import com.rikodev.sync.nexmesh.core.protocol.model.RemoteMkdirRequest
+import com.rikodev.sync.nexmesh.core.protocol.model.RemoteRenameRequest
+import com.rikodev.sync.nexmesh.core.protocol.model.RemoteTransferOpRequest
 import com.rikodev.sync.nexmesh.core.protocol.model.RemoteVaultFileItem
 import com.rikodev.sync.nexmesh.core.protocol.model.RemoteVaultListResponse
 import com.rikodev.sync.nexmesh.core.protocol.model.TransferInitRequest
@@ -20,6 +25,7 @@ import io.ktor.client.engine.cio.endpoint
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.timeout
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
@@ -38,6 +44,7 @@ import io.ktor.utils.io.readFully
 import io.ktor.utils.io.readInt
 import kotlinx.serialization.json.Json
 import java.io.Closeable
+import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 
 class SwarmControllerClient : Closeable {
@@ -162,6 +169,129 @@ class SwarmControllerClient : Closeable {
             frameSeq = seq,
             aad = aad
         )
+    }
+
+
+    suspend fun createRemoteFolder(
+        host: String,
+        port: Int,
+        sessionId: String,
+        parentId: String?,
+        name: String
+    ): RemoteFileOpResponse {
+        val response = httpClient.post("${baseUrl(host, port)}/v1/vault/mkdir") {
+            header("X-NexMesh-Session", sessionId)
+            contentType(ContentType.Application.Json)
+            setBody(RemoteMkdirRequest(parentId = parentId, name = name))
+        }
+        return response.body()
+    }
+
+    suspend fun createRemoteFile(
+        host: String,
+        port: Int,
+        sessionId: String,
+        parentId: String?,
+        name: String,
+        mimeType: String = "text/plain"
+    ): RemoteFileOpResponse {
+        val response = httpClient.post("${baseUrl(host, port)}/v1/vault/create-file") {
+            header("X-NexMesh-Session", sessionId)
+            contentType(ContentType.Application.Json)
+            setBody(RemoteCreateFileRequest(parentId = parentId, name = name, mimeType = mimeType))
+        }
+        return response.body()
+    }
+
+    suspend fun writeRemoteFileBytes(
+        host: String,
+        port: Int,
+        session: ActiveSwarmSession,
+        fileId: String,
+        bytes: ByteArray,
+        seq: Int = (System.currentTimeMillis() and 0x7FFF).toInt().coerceAtLeast(1)
+    ): RemoteFileOpResponse {
+        val aad = "write:$fileId:$seq".toByteArray(Charsets.UTF_8)
+        val encrypted = session.cipher.encryptFrame(
+            plaintext = bytes,
+            offset = 0,
+            length = bytes.size,
+            chunkIndex = SwarmNodeServer.VAULT_WRITE_CHANNEL,
+            frameSeq = seq,
+            aad = aad
+        )
+        val response = httpClient.put("${baseUrl(host, port)}/v1/vault/write/$fileId") {
+            header("X-NexMesh-Session", session.sessionId)
+            parameter("seq", seq)
+            setBody(encrypted)
+        }
+        return response.body()
+    }
+
+    suspend fun renameRemoteEntry(
+        host: String,
+        port: Int,
+        sessionId: String,
+        fileId: String,
+        newName: String
+    ): RemoteFileOpResponse {
+        val response = httpClient.post("${baseUrl(host, port)}/v1/vault/rename") {
+            header("X-NexMesh-Session", sessionId)
+            contentType(ContentType.Application.Json)
+            setBody(RemoteRenameRequest(fileId = fileId, newName = newName))
+        }
+        return response.body()
+    }
+
+    suspend fun deleteRemoteEntry(
+        host: String,
+        port: Int,
+        sessionId: String,
+        fileId: String
+    ): RemoteFileOpResponse {
+        val response = httpClient.delete("${baseUrl(host, port)}/v1/vault/delete/$fileId") {
+            header("X-NexMesh-Session", sessionId)
+        }
+        return response.body()
+    }
+
+    suspend fun copyOrMoveRemoteEntry(
+        host: String,
+        port: Int,
+        sessionId: String,
+        sourceFileId: String,
+        targetParentId: String,
+        move: Boolean
+    ): RemoteFileOpResponse {
+        val response = httpClient.post("${baseUrl(host, port)}/v1/vault/transfer-op") {
+            header("X-NexMesh-Session", sessionId)
+            contentType(ContentType.Application.Json)
+            setBody(RemoteTransferOpRequest(sourceFileId, targetParentId, move))
+        }
+        return response.body()
+    }
+
+    suspend fun readRemoteFileBytes(
+        host: String,
+        port: Int,
+        session: ActiveSwarmSession,
+        fileId: String,
+        totalSizeBytes: Long,
+        maxBytes: Int = 4 * 1024 * 1024
+    ): ByteArray {
+        val targetLen = totalSizeBytes.coerceAtMost(maxBytes.toLong()).toInt().coerceAtLeast(0)
+        if (targetLen == 0) return ByteArray(0)
+        val out = ByteArrayOutputStream(targetLen)
+        var offset = 0L
+        var seq = 1
+        while (offset < targetLen) {
+            val want = minOf(256 * 1024, (targetLen - offset).toInt())
+            val chunk = readRemoteByteRange(host, port, session, fileId, offset, want, seq++)
+            if (chunk.isEmpty()) break
+            out.write(chunk)
+            offset += chunk.size
+        }
+        return out.toByteArray()
     }
 
     suspend fun downloadRemoteVaultFile(

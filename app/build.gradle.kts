@@ -12,8 +12,8 @@ android {
         applicationId = "com.rikodev.sync.nexmesh.android"
         minSdk = 24
         targetSdk = 35
-        versionCode = 7
-        versionName = "2.0.0"
+        versionCode = 8
+        versionName = "3.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
@@ -70,6 +70,7 @@ dependencies {
     implementation(project(":core:compute"))
     implementation(project(":core:relay"))
     implementation(project(":feature:ui"))
+    implementation(project(":feature:explorer"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

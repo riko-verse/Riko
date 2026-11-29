@@ -4,7 +4,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class PairInitRequest(
-    val protocolVersion: Int = 2,
     val controllerNodeId: String,
     val controllerDeviceName: String,
     val controllerStaticPubKeyB64: String,
@@ -65,7 +64,7 @@ data class TrustedReconnectResponse(
 data class NodeHealthPayload(
     val nodeId: String,
     val deviceName: String,
-    val protocolVersion: Int = 2,
+    val protocolVersion: Int = 3,
     val batteryPct: Int,
     val isCharging: Boolean,
     val tempCelsius: Float?,
@@ -114,12 +113,47 @@ data class RemoteVaultFileItem(
     val mimeType: String,
     val isDirectory: Boolean = false,
     val lastModifiedMs: Long = 0L,
-    val parentFolderName: String = ""
+    val parentFolderName: String = "",
+    val canWrite: Boolean = false
 )
 
 @Serializable
 data class RemoteVaultListResponse(
     val mounted: Boolean,
     val vaultName: String? = null,
+    val canWrite: Boolean = false,
     val files: List<RemoteVaultFileItem> = emptyList()
+)
+
+@Serializable
+data class RemoteMkdirRequest(
+    val parentId: String? = null,
+    val name: String
+)
+
+@Serializable
+data class RemoteCreateFileRequest(
+    val parentId: String? = null,
+    val name: String,
+    val mimeType: String = "text/plain"
+)
+
+@Serializable
+data class RemoteRenameRequest(
+    val fileId: String,
+    val newName: String
+)
+
+@Serializable
+data class RemoteTransferOpRequest(
+    val sourceFileId: String,
+    val targetParentId: String,
+    val move: Boolean = false
+)
+
+@Serializable
+data class RemoteFileOpResponse(
+    val success: Boolean,
+    val message: String,
+    val item: RemoteVaultFileItem? = null
 )

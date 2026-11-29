@@ -8,6 +8,7 @@ import android.os.StatFs
 import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
 import com.rikodev.sync.nexmesh.core.protocol.crypto.Base64UrlCompat
+import com.rikodev.sync.nexmesh.core.protocol.model.RemoteFileOpResponse
 import com.rikodev.sync.nexmesh.core.protocol.model.RemoteVaultFileItem
 import com.rikodev.sync.nexmesh.core.protocol.model.RemoteVaultListResponse
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +19,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.InputStream
+import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 import java.util.UUID
 
@@ -177,7 +179,8 @@ class SafVaultMountManager(context: Context) {
                     mimeType = entry.mimeType,
                     isDirectory = entry.isFolder,
                     lastModifiedMs = entry.addedAtEpochMs,
-                    parentFolderName = "Shared Storage"
+                    parentFolderName = "Shared Storage",
+                    canWrite = entry.hasWriteAccess
                 )
             }
             return RemoteVaultListResponse(
@@ -205,13 +208,15 @@ class SafVaultMountManager(context: Context) {
                     mimeType = if (doc.isDirectory) DocumentsContract.Document.MIME_TYPE_DIR else (doc.type ?: "application/octet-stream"),
                     isDirectory = doc.isDirectory,
                     lastModifiedMs = doc.lastModified(),
-                    parentFolderName = rootDoc.name ?: "Shared Folder"
+                    parentFolderName = rootDoc.name ?: "Shared Folder",
+                    canWrite = doc.canWrite()
                 )
             }
 
         return RemoteVaultListResponse(
             mounted = true,
             vaultName = rootDoc.name ?: "Shared Folder",
+            canWrite = rootDoc.canWrite(),
             files = children
         )
     }
@@ -229,7 +234,8 @@ class SafVaultMountManager(context: Context) {
             sizeBytes = if (doc.isDirectory) 0L else doc.length().coerceAtLeast(0L),
             mimeType = if (doc.isDirectory) DocumentsContract.Document.MIME_TYPE_DIR else (doc.type ?: "application/octet-stream"),
             isDirectory = doc.isDirectory,
-            lastModifiedMs = doc.lastModified()
+            lastModifiedMs = doc.lastModified(),
+            canWrite = doc.canWrite()
         )
     }
 
@@ -255,6 +261,226 @@ class SafVaultMountManager(context: Context) {
         return runCatching {
             appContext.contentResolver.openFileDescriptor(Uri.parse(uriStr), "r")
         }.getOrNull()
+    }
+
+
+    fun resolveLocalUri(fileId: String): Uri? {
+        val (uriStr, _) = decodeDocId(fileId) ?: return null
+        return runCatching { Uri.parse(uriStr) }.getOrNull()
+    }
+
+    private fun resolveDocumentFile(docId: String): DocumentFile? {
+        val (uriStr, isDir) = decodeDocId(docId) ?: return null
+        val uri = Uri.parse(uriStr)
+        return if (isDir) {
+            DocumentFile.fromTreeUri(appContext, uri) ?: DocumentFile.fromSingleUri(appContext, uri)
+        } else {
+            DocumentFile.fromSingleUri(appContext, uri) ?: DocumentFile.fromTreeUri(appContext, uri)
+        }
+    }
+
+    fun readFileBytes(fileId: String, maxBytes: Int = 4 * 1024 * 1024): Result<ByteArray> = runCatching {
+        val (_, stream) = openMountedFileInputStream(fileId)
+            ?: error("File could not be opened for reading")
+        stream.use { input ->
+            val out = ByteArrayOutputStream()
+            val buf = ByteArray(16 * 1024)
+            var total = 0
+            while (total < maxBytes) {
+                val read = input.read(buf, 0, minOf(buf.size, maxBytes - total))
+                if (read <= 0) break
+                out.write(buf, 0, read)
+                total += read
+            }
+            out.toByteArray()
+        }
+    }
+
+    fun createFolder(parentDocId: String?, name: String): RemoteFileOpResponse {
+        val cleanName = name.trim()
+        if (cleanName.isBlank() || cleanName.contains('/') || cleanName.contains('\\')) {
+            return RemoteFileOpResponse(false, "Invalid folder name")
+        }
+        if (parentDocId.isNullOrBlank() || parentDocId == "root") {
+            return RemoteFileOpResponse(false, "Open a shared folder first to create a subfolder")
+        }
+        val parentDoc = resolveDocumentFile(parentDocId)
+            ?: return RemoteFileOpResponse(false, "Parent folder not found")
+        if (!parentDoc.isDirectory || !parentDoc.canWrite()) {
+            return RemoteFileOpResponse(false, "Folder is read-only — write permission not granted")
+        }
+        if (parentDoc.findFile(cleanName) != null) {
+            return RemoteFileOpResponse(false, "A folder or file named '$cleanName' already exists")
+        }
+        val created = parentDoc.createDirectory(cleanName)
+            ?: return RemoteFileOpResponse(false, "Storage denied folder creation")
+        return RemoteFileOpResponse(
+            success = true,
+            message = "Folder '$cleanName' created",
+            item = RemoteVaultFileItem(
+                fileId = encodeDocId(created.uri.toString(), true),
+                name = created.name ?: cleanName,
+                sizeBytes = 0L,
+                mimeType = DocumentsContract.Document.MIME_TYPE_DIR,
+                isDirectory = true,
+                lastModifiedMs = created.lastModified(),
+                parentFolderName = parentDoc.name ?: "Shared Folder",
+                canWrite = created.canWrite()
+            )
+        )
+    }
+
+    fun createFile(parentDocId: String?, name: String, mimeType: String = "text/plain"): RemoteFileOpResponse {
+        val cleanName = name.trim()
+        if (cleanName.isBlank() || cleanName.contains('/') || cleanName.contains('\\')) {
+            return RemoteFileOpResponse(false, "Invalid file name")
+        }
+        if (parentDocId.isNullOrBlank() || parentDocId == "root") {
+            return RemoteFileOpResponse(false, "Open a shared folder first to create a file")
+        }
+        val parentDoc = resolveDocumentFile(parentDocId)
+            ?: return RemoteFileOpResponse(false, "Parent folder not found")
+        if (!parentDoc.isDirectory || !parentDoc.canWrite()) {
+            return RemoteFileOpResponse(false, "Folder is read-only — write permission not granted")
+        }
+        if (parentDoc.findFile(cleanName) != null) {
+            return RemoteFileOpResponse(false, "A file named '$cleanName' already exists")
+        }
+        // Use application/octet-stream when extension is custom so SAF doesn't append a duplicate extension
+        val safeMime = if (cleanName.contains('.')) "application/octet-stream" else mimeType.ifBlank { "text/plain" }
+        val created = parentDoc.createFile(safeMime, cleanName)
+            ?: return RemoteFileOpResponse(false, "Storage denied file creation")
+        return RemoteFileOpResponse(
+            success = true,
+            message = "File '${created.name ?: cleanName}' created",
+            item = RemoteVaultFileItem(
+                fileId = encodeDocId(created.uri.toString(), false),
+                name = created.name ?: cleanName,
+                sizeBytes = 0L,
+                mimeType = mimeType.ifBlank { created.type ?: "text/plain" },
+                isDirectory = false,
+                lastModifiedMs = created.lastModified(),
+                parentFolderName = parentDoc.name ?: "Shared Folder",
+                canWrite = created.canWrite()
+            )
+        )
+    }
+
+    fun writeFileBytes(fileId: String, bytes: ByteArray): RemoteFileOpResponse {
+        val (uriStr, isDir) = decodeDocId(fileId) ?: return RemoteFileOpResponse(false, "Invalid file identifier")
+        if (isDir) return RemoteFileOpResponse(false, "Cannot write content to a folder")
+        val uri = Uri.parse(uriStr)
+        val doc = DocumentFile.fromSingleUri(appContext, uri)
+        if (doc == null || !doc.canWrite()) {
+            return RemoteFileOpResponse(false, "File is read-only — write permission not available")
+        }
+        return runCatching {
+            val os = appContext.contentResolver.openOutputStream(uri, "wt")
+                ?: appContext.contentResolver.openOutputStream(uri)
+                ?: error("Could not open file output stream")
+            os.use { it.write(bytes); it.flush() }
+            RemoteFileOpResponse(
+                success = true,
+                message = "Saved ${doc.name ?: "file"} (${bytes.size} bytes)",
+                item = getFileMetadata(fileId)
+            )
+        }.getOrElse { err ->
+            RemoteFileOpResponse(false, "Save failed: ${err.message}")
+        }
+    }
+
+    fun renameEntry(fileId: String, newName: String): RemoteFileOpResponse {
+        val cleanName = newName.trim()
+        if (cleanName.isBlank() || cleanName.contains('/') || cleanName.contains('\\')) {
+            return RemoteFileOpResponse(false, "Invalid name")
+        }
+        val doc = resolveDocumentFile(fileId)
+            ?: return RemoteFileOpResponse(false, "Item not found")
+        if (!doc.canWrite()) {
+            return RemoteFileOpResponse(false, "Cannot rename — item is read-only")
+        }
+        val ok = runCatching { doc.renameTo(cleanName) }.getOrDefault(false)
+        if (!ok) {
+            return RemoteFileOpResponse(false, "Rename failed or name already exists")
+        }
+        return RemoteFileOpResponse(
+            success = true,
+            message = "Renamed to '$cleanName'",
+            item = RemoteVaultFileItem(
+                fileId = encodeDocId(doc.uri.toString(), doc.isDirectory),
+                name = doc.name ?: cleanName,
+                sizeBytes = if (doc.isDirectory) 0L else doc.length().coerceAtLeast(0L),
+                mimeType = if (doc.isDirectory) DocumentsContract.Document.MIME_TYPE_DIR else (doc.type ?: "application/octet-stream"),
+                isDirectory = doc.isDirectory,
+                lastModifiedMs = doc.lastModified(),
+                canWrite = doc.canWrite()
+            )
+        )
+    }
+
+    fun deleteEntry(fileId: String): RemoteFileOpResponse {
+        val doc = resolveDocumentFile(fileId)
+            ?: return RemoteFileOpResponse(false, "Item not found")
+        if (!doc.canWrite()) {
+            return RemoteFileOpResponse(false, "Cannot delete — item is read-only")
+        }
+        val name = doc.name ?: "item"
+        val ok = runCatching { doc.delete() }.getOrDefault(false)
+        return if (ok) {
+            RemoteFileOpResponse(true, "Deleted '$name'")
+        } else {
+            RemoteFileOpResponse(false, "Could not delete '$name'")
+        }
+    }
+
+    fun copyOrMoveEntry(sourceFileId: String, targetParentId: String, move: Boolean): RemoteFileOpResponse {
+        val srcDoc = resolveDocumentFile(sourceFileId)
+            ?: return RemoteFileOpResponse(false, "Source item not found")
+        if (srcDoc.isDirectory) {
+            return RemoteFileOpResponse(false, "Copying/moving entire folders is not supported on SAF yet")
+        }
+        val targetDir = resolveDocumentFile(targetParentId)
+            ?: return RemoteFileOpResponse(false, "Destination folder not found")
+        if (!targetDir.isDirectory || !targetDir.canWrite()) {
+            return RemoteFileOpResponse(false, "Destination folder is read-only")
+        }
+        val srcName = srcDoc.name ?: "file"
+        if (targetDir.findFile(srcName) != null) {
+            return RemoteFileOpResponse(false, "'$srcName' already exists in destination folder")
+        }
+        if (move && !srcDoc.canWrite()) {
+            return RemoteFileOpResponse(false, "Cannot move — source file is read-only")
+        }
+        return runCatching {
+            val destFile = targetDir.createFile("application/octet-stream", srcName)
+                ?: return RemoteFileOpResponse(false, "Could not create destination file")
+            appContext.contentResolver.openInputStream(srcDoc.uri)!!.use { input ->
+                appContext.contentResolver.openOutputStream(destFile.uri)!!.use { output ->
+                    input.copyTo(output, bufferSize = 64 * 1024)
+                }
+            }
+            if (move) {
+                if (!srcDoc.delete()) {
+                    return RemoteFileOpResponse(false, "Copied to destination, but could not remove original file")
+                }
+            }
+            RemoteFileOpResponse(
+                success = true,
+                message = if (move) "Moved '$srcName'" else "Copied '$srcName'",
+                item = RemoteVaultFileItem(
+                    fileId = encodeDocId(destFile.uri.toString(), false),
+                    name = destFile.name ?: srcName,
+                    sizeBytes = destFile.length().coerceAtLeast(0L),
+                    mimeType = destFile.type ?: srcDoc.type ?: "application/octet-stream",
+                    isDirectory = false,
+                    lastModifiedMs = destFile.lastModified(),
+                    parentFolderName = targetDir.name ?: "Shared Folder",
+                    canWrite = destFile.canWrite()
+                )
+            )
+        }.getOrElse { err ->
+            RemoteFileOpResponse(false, "${if (move) "Move" else "Copy"} failed: ${err.message}")
+        }
     }
 
     fun createOutputStreamInMountedVault(fileName: String, mimeType: String = "application/octet-stream"): Pair<String, OutputStream>? {

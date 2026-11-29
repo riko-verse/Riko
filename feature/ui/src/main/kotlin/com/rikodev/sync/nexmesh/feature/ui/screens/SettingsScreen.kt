@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.sp
 import com.rikodev.sync.nexmesh.core.guardian.oem.OemSurvivalGuide
 import com.rikodev.sync.nexmesh.core.nativeengine.NativeBenchmarkResult
 import com.rikodev.sync.nexmesh.feature.ui.components.GlassCard
+import com.rikodev.sync.nexmesh.feature.ui.components.GlassIcon
+import com.rikodev.sync.nexmesh.feature.ui.components.GlassIconType
 import com.rikodev.sync.nexmesh.feature.ui.components.LiquidGlassPillButton
 import com.rikodev.sync.nexmesh.feature.ui.components.RikoSignatureSwitch
 import com.rikodev.sync.nexmesh.feature.ui.components.RikoSwitchState
@@ -60,12 +62,15 @@ fun SettingsScreen(
         headerContent()
 
         Column {
-            Text(
-                text = "Settings",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = p.inkPrimary
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GlassIcon(type = GlassIconType.SETTINGS, size = 28.dp)
+                Text(
+                    text = "Settings",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = p.inkPrimary
+                )
+            }
             Text(
                 text = "Appearance, storage preferences, background service, and security",
                 fontSize = 12.sp,

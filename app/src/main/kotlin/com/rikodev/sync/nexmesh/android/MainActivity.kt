@@ -374,12 +374,19 @@ private fun NexMeshRootApp(
                     animate = isAppBusy
                 )
                 Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "NexMesh",
-                    fontSize = 21.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = p.inkPrimary
-                )
+                androidx.compose.foundation.layout.Column {
+                    Text(
+                        text = "NexMesh",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = p.inkPrimary
+                    )
+                    Text(
+                        text = "Connect • Share • Live",
+                        fontSize = 11.sp,
+                        color = p.inkSecondary
+                    )
+                }
             }
             Box(
                 modifier = Modifier

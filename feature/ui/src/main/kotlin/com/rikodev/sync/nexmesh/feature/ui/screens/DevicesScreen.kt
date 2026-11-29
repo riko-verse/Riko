@@ -37,6 +37,8 @@ import com.rikodev.sync.nexmesh.core.network.discovery.DiscoveredPeer
 import com.rikodev.sync.nexmesh.core.protocol.model.TrustedPeerRecord
 import com.rikodev.sync.nexmesh.core.protocol.session.PendingPairingChallenge
 import com.rikodev.sync.nexmesh.feature.ui.components.GlassCard
+import com.rikodev.sync.nexmesh.feature.ui.components.GlassIcon
+import com.rikodev.sync.nexmesh.feature.ui.components.GlassIconType
 import com.rikodev.sync.nexmesh.feature.ui.components.LiquidGlassPillButton
 import com.rikodev.sync.nexmesh.feature.ui.components.QrCodeGenerator
 import com.rikodev.sync.nexmesh.feature.ui.components.SasVerificationCard
@@ -125,12 +127,15 @@ fun DevicesScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Pair a Phone",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = p.inkPrimary
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GlassIcon(type = GlassIconType.QR, size = 24.dp)
+                        Text(
+                            text = "Pair a Phone",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = p.inkPrimary
+                        )
+                    }
                     if (isListeningForPeers) {
                         LiquidGlassPillButton(
                             text = "Stop Sharing",

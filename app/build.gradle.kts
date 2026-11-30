@@ -191,3 +191,12 @@ dependencies {
     debugImplementation(platform(libs.androidx.compose.bom))
     debugImplementation(libs.androidx.ui.test.manifest)
 }
+
+tasks.withType<Test>().configureEach {
+    if (name == "testReleaseUnitTest") {
+        // FluidTimelineRenderTest uses createAndroidComposeRule<ComponentActivity>(), which relies on
+        // debugImplementation(libs.androidx.ui.test.manifest) and is intentionally absent from release APK manifests.
+        // It continues to execute normally in :app:testDebugUnitTest.
+        exclude("**/FluidTimelineRenderTest.class")
+    }
+}

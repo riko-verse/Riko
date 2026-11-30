@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rikodev.motion.RikoSpeed
 import com.rikodev.motion.animateRiko
+import com.rikodev.music.android.core.designsystem.riko.components.rememberFrostedNoiseBrush
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -212,19 +213,19 @@ fun ContinuumBottomNavBar(
             val screenWdp = maxWidth.coerceAtMost(452.dp)
             val s = screenWdp.value / 452f
 
-            val sideMargin = (18f * s).dp
-            val gapW = (16f * s).dp
+            val sideMargin = (16f * s).dp
+            val gapW = (14f * s).dp
             val leftW = (244f * s).dp
-            val leftH = (90f * s).dp
-            val rightW = (156f * s).dp
-            val rightH = (78f * s).dp
+            val leftH = (76f * s).dp
+            val rightW = (162f * s).dp
+            val rightH = (70f * s).dp
 
             Row(
                 modifier = Modifier
                     .width(screenWdp)
                     .padding(horizontal = sideMargin)
                     .graphicsLayer { clip = false },
-                verticalAlignment = Alignment.Bottom,
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(gapW)
             ) {
                 SatelliteActiveCapsule(
@@ -296,10 +297,10 @@ private fun SatelliteActiveCapsule(
             val h = size.height
             val radius = h * 0.5f
 
-            val circleCx = 46.5f * pxScale
+            val circleCx = 40f * pxScale
             val circleCy = h * 0.5f
-            val circleRadius = 35f * pxScale
-            val orbitRotDeg = -24f + orbitTiltOffset
+            val circleRadius = 26.5f * pxScale
+            val orbitRotDeg = -22f + orbitTiltOffset
 
             // 1. Cached soft purple glow below the active capsule (zero per-frame allocations)
             val glowBlur = (16f * pxScale).coerceAtLeast(1f)
@@ -324,8 +325,8 @@ private fun SatelliteActiveCapsule(
             drawTiltedOrbitArc(
                 path = reusableArcPath,
                 center = Offset(circleCx, circleCy),
-                rx = 54.5f * pxScale,
-                ry = 24f * pxScale,
+                rx = 38.5f * pxScale,
+                ry = 16.5f * pxScale,
                 rotationDeg = orbitRotDeg,
                 isFront = false,
                 strokeWidth = 1.7f * pxScale,
@@ -379,7 +380,7 @@ private fun SatelliteActiveCapsule(
                 drawSatelliteActiveIcon(
                     tab = tab,
                     center = Offset(circleCx, circleCy),
-                    iconSize = 44f * pxScale,
+                    iconSize = 35f * pxScale,
                     cutoutColor = Color(0xFF845EF0),
                     alpha = iAlpha
                 )
@@ -389,8 +390,8 @@ private fun SatelliteActiveCapsule(
             drawTiltedOrbitArc(
                 path = reusableArcPath,
                 center = Offset(circleCx, circleCy),
-                rx = 54.5f * pxScale,
-                ry = 24f * pxScale,
+                rx = 38.5f * pxScale,
+                ry = 16.5f * pxScale,
                 rotationDeg = orbitRotDeg,
                 isFront = true,
                 strokeWidth = 1.75f * pxScale,
@@ -401,7 +402,7 @@ private fun SatelliteActiveCapsule(
             val startAngle = -1.65f
             val endAngle = -0.66f
             val curAngle = startAngle + (endAngle - startAngle) * dotOrbitProgress
-            val orbitR = 49.2f * pxScale
+            val orbitR = 34.5f * pxScale
             val dotX = circleCx + cos(curAngle) * orbitR
             val dotY = circleCy + sin(curAngle) * orbitR
             drawCircle(
@@ -422,7 +423,7 @@ private fun SatelliteActiveCapsule(
             },
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .padding(start = (108f * scale).dp, end = (16f * scale).dp),
+                .padding(start = (86f * scale).dp, end = (14f * scale).dp),
             label = "SatelliteActiveText"
         ) { activeTab ->
             Column(
@@ -431,9 +432,9 @@ private fun SatelliteActiveCapsule(
                 Text(
                     text = activeTab.label,
                     color = Color.White,
-                    fontSize = (21.5f * scale).sp,
-                    fontWeight = FontWeight.SemiBold,
-                    lineHeight = (25f * scale).sp,
+                    fontSize = (19.5f * scale).sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = (23f * scale).sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -462,6 +463,7 @@ private fun SatelliteInactivePairCapsule(
     onTabClick: (ContinuumTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val frostNoiseBrush = rememberFrostedNoiseBrush(alphaScale = if (isLight) 0.90f else 0.80f)
     val shadowPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL } }
     var lastShadowBlur by remember { mutableFloatStateOf(-1f) }
     val badgeShadowPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL } }
@@ -534,27 +536,36 @@ private fun SatelliteInactivePairCapsule(
             if (isLight) {
                 drawRoundRect(
                     brush = Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = 0.86f),
-                        1f to Color(0xFFEDE8FC).copy(alpha = 0.78f)
+                        0f to Color(0xFFFBF8FF).copy(alpha = 0.84f),
+                        0.55f to Color(0xFFF0E8FF).copy(alpha = 0.78f),
+                        1f to Color(0xFFE5D8FF).copy(alpha = 0.74f)
                     ),
                     size = Size(w, h),
                     cornerRadius = CornerRadius(radius, radius)
                 )
             } else {
                 drawRoundRect(
-                    color = Color(0xFF150E34).copy(alpha = 0.62f),
+                    brush = Brush.verticalGradient(
+                        0f to Color(0xFF281A56).copy(alpha = 0.80f),
+                        1f to Color(0xFF160E34).copy(alpha = 0.76f)
+                    ),
                     size = Size(w, h),
                     cornerRadius = CornerRadius(radius, radius)
                 )
                 drawRoundRect(
                     brush = Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = 0.17f),
-                        1f to Color.White.copy(alpha = 0.05f)
+                        0f to Color.White.copy(alpha = 0.20f),
+                        1f to Color(0xFFF4B8EE).copy(alpha = 0.07f)
                     ),
                     size = Size(w, h),
                     cornerRadius = CornerRadius(radius, radius)
                 )
             }
+            drawRoundRect(
+                brush = frostNoiseBrush,
+                size = Size(w, h),
+                cornerRadius = CornerRadius(radius, radius)
+            )
 
             val borderBrush = if (isLight) {
                 Brush.verticalGradient(

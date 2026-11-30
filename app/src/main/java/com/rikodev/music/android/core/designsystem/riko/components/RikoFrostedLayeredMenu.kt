@@ -1,5 +1,8 @@
 package com.rikodev.music.android.core.designsystem.riko.components
 
+import android.graphics.Bitmap
+import android.os.Build
+import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,21 +28,29 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -57,6 +68,7 @@ import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextPrimary
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextSecondary
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTypography
 import com.rikodev.music.android.core.designsystem.theme.LocalIsLightTheme
+import kotlin.math.roundToInt
 
 data class RikoGlassMenuEntry(
     val label: String,
@@ -68,13 +80,34 @@ data class RikoGlassMenuEntry(
 )
 
 /**
- * Seamless Ultra-Translucent Frosted Glass Menu (v16 — Exact Reference Match).
- *  - Powered by Riko Motion Engine (`com.rikodev.motion`) for butter-smooth open & close
- *    with zero per-frame recompositions (`graphicsLayer` only).
- *  - Single seamless translucent frosted-glass sheet (no heavy boxed rows), luminous 1.2dp rim,
- *    clean crisp icons + high-contrast text, and full Dark/Light adaptive translucency.
- *  - Fully editable sizing (`minWidth`, `maxWidth`, `maxHeight`, `cornerRadius`, `itemVerticalPadding`)
- *    and automatic wrap-content height so 3-item menus stay compact and 7-item menus stay sleek.
+ * Deterministic zero-GC 64x64 frosted ice-grain ShaderBrush shared across
+ * Riko's Frosted Glassmorphism layers (Menus, Negative Space Bridge, Nav Bar).
+ */
+@Composable
+fun rememberFrostedNoiseBrush(alphaScale: Float = 1f): Brush {
+    return remember(alphaScale) {
+        val size = 64
+        val pixels = IntArray(size * size)
+        var seed = 0x5DEECE66DL
+        for (i in pixels.indices) {
+            seed = (seed * 0x5DEECE66DL + 0xBL) and 0xFFFFFFFFFFFFL
+            val v = ((seed ushr 24) and 0xFFL).toInt()
+            val a = (((v % 22) + 4) * alphaScale).roundToInt().coerceIn(0, 48)
+            val lum = if ((i + (v and 1)) % 2 == 0) 255 else 218
+            pixels[i] = (a shl 24) or (lum shl 16) or (lum shl 8) or 255
+        }
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        bmp.setPixels(pixels, 0, size, 0, 0, size, size)
+        ShaderBrush(ImageShader(bmp.asImageBitmap(), TileMode.Repeated, TileMode.Repeated))
+    }
+}
+
+/**
+ * True Frosted Glassmorphism Layered Menu (v17.2):
+ *  - Real Android 12+ (API 31+) hardware cross-window backdrop blur when supported.
+ *  - Multi-layer frosted acrylic stack: milky frosted diffusion + lavender/pink
+ *    aurora scatter + tiled frosted micro-grain texture + double-bevel specular rim.
+ *  - Powered by Riko Motion Engine (`com.rikodev.motion`) for 120 FPS zero-recomposition open & close.
  */
 @Composable
 fun RikoFrostedLayeredMenu(
@@ -108,46 +141,47 @@ fun RikoFrostedLayeredMenu(
     val isLight = LocalIsLightTheme.current
     val haptic = LocalHapticFeedback.current
     val outerShape = RoundedCornerShape(cornerRadius)
+    val frostNoiseBrush = rememberFrostedNoiseBrush(alphaScale = if (isLight) 0.95f else 0.85f)
 
-    // Ultra-translucent seamless frosted glass fill (lets artwork & silk softly glow through)
+    // Layer 1: Frosted milky diffusion base (diffuses sharp underlying text/art instead of clear plastic)
     val glassFillBrush = remember(isLight) {
         if (isLight) {
             Brush.verticalGradient(
-                0.0f to Color(0xFFFCFAFF).copy(alpha = 0.62f),
-                0.55f to Color(0xFFF6F2FF).copy(alpha = 0.54f),
-                1.0f to Color(0xFFEDE6FF).copy(alpha = 0.50f)
+                0.0f to Color(0xFFFBF8FF).copy(alpha = 0.84f),
+                0.55f to Color(0xFFF3ECFF).copy(alpha = 0.78f),
+                1.0f to Color(0xFFE7DCFF).copy(alpha = 0.75f)
             )
         } else {
             Brush.verticalGradient(
-                0.0f to Color(0xFF1D143D).copy(alpha = 0.66f),
-                0.55f to Color(0xFF140D2C).copy(alpha = 0.60f),
-                1.0f to Color(0xFF0E0922).copy(alpha = 0.58f)
+                0.0f to Color(0xFF24184E).copy(alpha = 0.82f),
+                0.55f to Color(0xFF191038).copy(alpha = 0.78f),
+                1.0f to Color(0xFF120B2B).copy(alpha = 0.76f)
             )
         }
     }
 
-    // Diagonal optical glass light-sheen
+    // Layer 2: Soft internal frosted aurora scatter (lavender + soft pink glow)
     val sheenBrush = remember(isLight) {
         Brush.linearGradient(
-            0.0f to Color.White.copy(alpha = if (isLight) 0.42f else 0.14f),
-            0.45f to Color.White.copy(alpha = if (isLight) 0.08f else 0.03f),
-            1.0f to Color.White.copy(alpha = if (isLight) 0.22f else 0.06f)
+            0.0f to Color.White.copy(alpha = if (isLight) 0.45f else 0.16f),
+            0.48f to Color(0xFFF4B8EE).copy(alpha = if (isLight) 0.14f else 0.07f),
+            1.0f to Color(0xFFC4A5FF).copy(alpha = if (isLight) 0.20f else 0.10f)
         )
     }
 
-    // Luminous top-bright specular glass border
+    // Layer 4: Luminous top-bright specular glass border
     val borderBrush = remember(isLight) {
         if (isLight) {
             Brush.verticalGradient(
-                0.0f to Color.White.copy(alpha = 0.85f),
-                0.6f to Color.White.copy(alpha = 0.45f),
-                1.0f to Color(0xFF9B86E8).copy(alpha = 0.24f)
+                0.0f to Color.White.copy(alpha = 0.92f),
+                0.55f to Color.White.copy(alpha = 0.52f),
+                1.0f to Color(0xFF9B86E8).copy(alpha = 0.34f)
             )
         } else {
             Brush.verticalGradient(
-                0.0f to Color(0xFFE7DEFF).copy(alpha = 0.44f),
-                0.6f to Color(0xFFB8A6F5).copy(alpha = 0.22f),
-                1.0f to Color(0xFF7C58E8).copy(alpha = 0.14f)
+                0.0f to Color(0xFFF2EAFF).copy(alpha = 0.52f),
+                0.55f to Color(0xFFC7B6FF).copy(alpha = 0.28f),
+                1.0f to Color(0xFF8B66F5).copy(alpha = 0.20f)
             )
         }
     }
@@ -158,6 +192,29 @@ fun RikoFrostedLayeredMenu(
         onDismissRequest = onDismissRequest,
         properties = PopupProperties(focusable = true)
     ) {
+        // Native Android 12+ (API 31+) hardware backdrop blur behind the popup window
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val view = LocalView.current
+            SideEffect {
+                val root = view.rootView
+                val lp = root.layoutParams as? WindowManager.LayoutParams
+                val wm = view.context.getSystemService(WindowManager::class.java)
+                if (lp != null && wm != null && wm.isCrossWindowBlurEnabled) {
+                    val targetBlur = (26 * progress.value.coerceIn(0f, 1f)).roundToInt()
+                    if (lp.blurBehindRadius != targetBlur ||
+                        (lp.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND) == 0
+                    ) {
+                        lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+                        lp.blurBehindRadius = targetBlur
+                        try {
+                            wm.updateViewLayout(root, lp)
+                        } catch (_: Throwable) {
+                        }
+                    }
+                }
+            }
+        }
+
         Box(
             modifier = Modifier
                 .padding(8.dp)
@@ -173,15 +230,36 @@ fun RikoFrostedLayeredMenu(
                 }
                 .widthIn(min = minWidth, max = maxWidth)
                 .shadow(
-                    elevation = 18.dp,
+                    elevation = 20.dp,
                     shape = outerShape,
-                    ambientColor = Color(0xFF5B3EC8).copy(alpha = if (isLight) 0.20f else 0.44f),
-                    spotColor = Color(0xFF0A0618).copy(alpha = if (isLight) 0.16f else 0.58f)
+                    ambientColor = Color(0xFF5B3EC8).copy(alpha = if (isLight) 0.24f else 0.48f),
+                    spotColor = Color(0xFF0A0618).copy(alpha = if (isLight) 0.18f else 0.62f)
                 )
                 .clip(outerShape)
                 .background(glassFillBrush)
                 .background(sheenBrush)
-                .border(1.2.dp, borderBrush, outerShape)
+                .drawWithCache {
+                    val innerBorder = Color.White.copy(alpha = if (isLight) 0.38f else 0.10f)
+                    onDrawBehind {
+                        // Layer 3: Tiled frosted ice-grain micro-texture
+                        drawRect(brush = frostNoiseBrush)
+                        // Subtle inner frost glow halo
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0xFFF4B8EE).copy(alpha = if (isLight) 0.18f else 0.11f),
+                                    Color.Transparent
+                                ),
+                                center = Offset(size.width * 0.22f, size.height * 0.18f),
+                                radius = size.maxDimension * 0.65f
+                            ),
+                            radius = size.maxDimension * 0.65f,
+                            center = Offset(size.width * 0.22f, size.height * 0.18f)
+                        )
+                        drawRect(color = innerBorder, alpha = 0.25f)
+                    }
+                }
+                .border(1.25.dp, borderBrush, outerShape)
                 .padding(vertical = 8.dp, horizontal = 6.dp)
         ) {
             Column(
@@ -246,18 +324,18 @@ private fun SeamlessFrostedMenuRow(
 
     val rowShape = RoundedCornerShape(14.dp)
     val rowBg = when {
-        pressed && isLight -> Color.White.copy(alpha = 0.42f)
-        pressed -> Color.White.copy(alpha = 0.14f)
-        entry.selected && isLight -> Color(0xFF7C3AED).copy(alpha = 0.12f)
-        entry.selected -> Color(0xFF8B66F5).copy(alpha = 0.22f)
+        pressed && isLight -> Color.White.copy(alpha = 0.50f)
+        pressed -> Color.White.copy(alpha = 0.16f)
+        entry.selected && isLight -> Color(0xFF7C3AED).copy(alpha = 0.14f)
+        entry.selected -> Color(0xFF8B66F5).copy(alpha = 0.24f)
         else -> Color.Transparent
     }
 
     val iconTint = when {
         entry.accentTint != null -> entry.accentTint
         entry.selected -> RikoPurple
-        isLight -> Color(0xFF5B488A)
-        else -> Color(0xFFEDE8FF)
+        isLight -> Color(0xFF4B377A)
+        else -> Color(0xFFF0EBFF)
     }
 
     Row(

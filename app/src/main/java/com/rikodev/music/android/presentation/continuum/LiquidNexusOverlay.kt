@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -78,6 +79,7 @@ import com.rikodev.music.android.core.designsystem.riko.components.ARTWORK_PX_HE
 import com.rikodev.music.android.core.designsystem.riko.components.RikoArtwork
 import com.rikodev.music.android.core.designsystem.riko.components.RikoHapticEvent
 import com.rikodev.music.android.core.designsystem.riko.components.rememberAlbumArtworkModel
+import com.rikodev.music.android.core.designsystem.riko.components.rememberFrostedNoiseBrush
 import com.rikodev.music.android.core.designsystem.riko.components.rememberRikoHaptic
 import com.rikodev.music.android.core.designsystem.riko.theme.AccentMagenta
 import com.rikodev.music.android.core.designsystem.riko.theme.AccentViolet
@@ -155,6 +157,7 @@ fun LiquidNexusOverlay(
     if (nexusState.mode == LiquidNexusMode.FullPlayer) return
 
     val isLight = LocalIsLightTheme.current
+    val frostNoiseBrush = rememberFrostedNoiseBrush(alphaScale = if (isLight) 0.95f else 0.85f)
     val haptic = rememberRikoHaptic()
     val density = LocalDensity.current
 
@@ -465,11 +468,11 @@ fun LiquidNexusOverlay(
                             val fillBrush = if (isLight) {
                                 Brush.horizontalGradient(
                                     colorStops = arrayOf(
-                                        0.00f to Color(0xD8D7C8FF),
-                                        0.34f to Color(0xD0C3AEFF),
-                                        0.50f to Color(0xC8D8B8FA),
-                                        0.68f to Color(0xD2A98DF7),
-                                        1.00f to Color(0xD89E7AEF)
+                                        0.00f to Color(0xEFEAE1FF),
+                                        0.34f to Color(0xECD8C7FF),
+                                        0.50f to Color(0xE8E7C8FA),
+                                        0.68f to Color(0xECC2A8FC),
+                                        1.00f to Color(0xEFB190F7)
                                     ),
                                     startX = horizontalMarginPx,
                                     endX = size.width - horizontalMarginPx
@@ -477,11 +480,11 @@ fun LiquidNexusOverlay(
                             } else {
                                 Brush.horizontalGradient(
                                     colorStops = arrayOf(
-                                        0.00f to Color(0xCCB7A2FF),
-                                        0.34f to Color(0xC49F85F8),
-                                        0.50f to Color(0xB8916CE8),
-                                        0.68f to Color(0xC4653EBC),
-                                        1.00f to Color(0xCC5630A8)
+                                        0.00f to Color(0xE0BAA6FF),
+                                        0.34f to Color(0xDC9F84F8),
+                                        0.50f to Color(0xD68F6AE8),
+                                        0.68f to Color(0xDC633BB8),
+                                        1.00f to Color(0xE0522CA4)
                                     ),
                                     startX = horizontalMarginPx,
                                     endX = size.width - horizontalMarginPx
@@ -578,10 +581,14 @@ fun LiquidNexusOverlay(
                                     style = Stroke(width = 7.dp.toPx(), join = StrokeJoin.Round)
                                 )
 
-                                // Primary translucent lavender -> royal purple glass body
+                                // Primary translucent lavender -> royal purple frosted glass body
                                 drawPath(path = bridgePath, brush = fillBrush)
                                 // Soft pink & lavender inner silk luminescence
                                 drawPath(path = bridgePath, brush = softPinkGlowBrush)
+                                // Tactile frosted ice-grain micro-texture clipped to bridge silhouette
+                                clipPath(bridgePath) {
+                                    drawRect(brush = frostNoiseBrush)
+                                }
                                 // Upper optical glass specular sheen
                                 drawPath(path = bridgePath, brush = topSpecularBrush)
                                 // Crisp continuous frosted glass rim tracing the entire bridge

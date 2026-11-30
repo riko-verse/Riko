@@ -1074,7 +1074,7 @@ private fun LiquidSecondaryContextMenu(
                 else -> Unit
             }
         }
-        add(RikoGlassMenuEntry("Collapse Dock", Icons.Rounded.Close, onClick = onCollapse))
+        add(RikoGlassMenuEntry("Collapse Dock", Icons.Rounded.CloseFullscreen, onClick = onCollapse))
     }
     RikoFrostedLayeredMenu(
         expanded = expanded,

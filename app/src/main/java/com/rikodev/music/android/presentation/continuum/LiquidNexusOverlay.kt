@@ -400,7 +400,7 @@ fun LiquidNexusOverlay(
             ) {
                 Text(
                     text = timeLabel,
-                    style = RikoTypography.LabelMedium.copy(
+                    style = RikoTypography.Label.copy(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp
                     ),
@@ -438,7 +438,7 @@ fun LiquidNexusOverlay(
                                         dragAccum += dragAmount
                                         if (dragAccum > 42f) {
                                             dragAccum = 0f
-                                            haptic.trigger(RikoHapticEvent.SubtleClick)
+                                            haptic.fire(RikoHapticEvent.CONFIRMATION)
                                             onEvent(LiquidNexusEvent.CollapseRequested)
                                         }
                                     }
@@ -614,7 +614,7 @@ fun LiquidNexusOverlay(
                                         indication = null,
                                         role = Role.Button
                                     ) {
-                                        haptic.trigger(RikoHapticEvent.SubtleClick)
+                                        haptic.fire(RikoHapticEvent.CONFIRMATION)
                                         onEvent(LiquidNexusEvent.FullPlayerRequested)
                                         onOpenFullPlayer()
                                     }
@@ -624,7 +624,7 @@ fun LiquidNexusOverlay(
                     ) {
                         Text(
                             text = song.title,
-                            style = RikoTypography.TitleSmall.copy(
+                            style = RikoTypography.Body.copy(
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = (-0.2).sp
@@ -642,7 +642,7 @@ fun LiquidNexusOverlay(
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = song.artist,
-                            style = RikoTypography.BodySmall.copy(
+                            style = RikoTypography.Secondary.copy(
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Medium
                             ),
@@ -721,7 +721,7 @@ fun LiquidNexusOverlay(
                                     enabled = isExpandedInteractive,
                                     alphaProvider = { staggerOpacity(contentProgress.value, 0.10f, 0.78f) },
                                     onClick = {
-                                        haptic.trigger(RikoHapticEvent.SubtleClick)
+                                        haptic.fire(RikoHapticEvent.CONFIRMATION)
                                         playerViewModel.skipToPrevious()
                                     }
                                 )
@@ -733,7 +733,7 @@ fun LiquidNexusOverlay(
                                     enabled = isExpandedInteractive,
                                     alphaProvider = { staggerOpacity(contentProgress.value, 0.18f, 0.86f) },
                                     onClick = {
-                                        haptic.trigger(RikoHapticEvent.MediumImpact)
+                                        haptic.fire(RikoHapticEvent.CONFIRMATION)
                                         onEvent(LiquidNexusEvent.PlayPauseRequested)
                                     }
                                 )
@@ -745,7 +745,7 @@ fun LiquidNexusOverlay(
                                     enabled = isExpandedInteractive,
                                     alphaProvider = { staggerOpacity(contentProgress.value, 0.26f, 0.94f) },
                                     onClick = {
-                                        haptic.trigger(RikoHapticEvent.SubtleClick)
+                                        haptic.fire(RikoHapticEvent.CONFIRMATION)
                                         playerViewModel.skipToNext()
                                     }
                                 )
@@ -759,14 +759,14 @@ fun LiquidNexusOverlay(
                                 enabled = isExpandedInteractive,
                                 alphaProvider = { staggerOpacity(contentProgress.value, 0.32f, 1.00f) },
                                 onScrubStart = { fraction ->
-                                    haptic.trigger(RikoHapticEvent.SubtleClick)
+                                    haptic.fire(RikoHapticEvent.CONFIRMATION)
                                     onEvent(LiquidNexusEvent.ScrubStarted(fraction, safeDuration))
                                 },
                                 onScrubChange = { fraction ->
                                     onEvent(LiquidNexusEvent.ScrubPositionChanged(fraction))
                                 },
                                 onScrubEnd = {
-                                    haptic.trigger(RikoHapticEvent.SubtleClick)
+                                    haptic.fire(RikoHapticEvent.SEEK_SETTLE)
                                     onEvent(LiquidNexusEvent.ScrubCommitted)
                                 },
                                 onScrubCancel = {
@@ -797,7 +797,7 @@ fun LiquidNexusOverlay(
                                 .then(
                                     if (isExpandedInteractive) {
                                         Modifier.clickable(role = Role.Button) {
-                                            haptic.trigger(RikoHapticEvent.SubtleClick)
+                                            haptic.fire(RikoHapticEvent.CONFIRMATION)
                                             onEvent(LiquidNexusEvent.CollapseRequested)
                                         }
                                     } else Modifier
@@ -902,11 +902,11 @@ fun LiquidNexusOverlay(
                         .clip(artworkShape)
                         .clickable(role = Role.Button) {
                             if (isExpandedInteractive) {
-                                haptic.trigger(RikoHapticEvent.SubtleClick)
+                                haptic.fire(RikoHapticEvent.CONFIRMATION)
                                 onEvent(LiquidNexusEvent.FullPlayerRequested)
                                 onOpenFullPlayer()
                             } else {
-                                haptic.trigger(RikoHapticEvent.MediumImpact)
+                                haptic.fire(RikoHapticEvent.CONFIRMATION)
                                 onEvent(LiquidNexusEvent.PlayPauseRequested)
                             }
                         }
@@ -949,7 +949,7 @@ fun LiquidNexusOverlay(
                                     indication = null,
                                     role = Role.Button
                                 ) {
-                                    haptic.trigger(RikoHapticEvent.SubtleClick)
+                                    haptic.fire(RikoHapticEvent.CONFIRMATION)
                                     onEvent(LiquidNexusEvent.ExpandRequested)
                                 }
                             } else Modifier

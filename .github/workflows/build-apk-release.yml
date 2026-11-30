@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - new
+      - Music
   workflow_dispatch:
 
 permissions:

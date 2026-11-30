@@ -11,24 +11,15 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
         mavenCentral()
+        maven { url = uri("https://jitpack.io") }
     }
 }
 
-rootProject.name = "NexMesh"
-
+rootProject.name = "RikoMusic"
 include(":app")
-include(":core:native")
-include(":core:protocol")
-include(":core:network")
-include(":core:guardian")
-include(":core:vdfs")
-include(":core:compute")
-include(":core:relay")
-include(":feature:ui")
-include(":feature:explorer")
+if (file("benchmark/build.gradle.kts").isFile) include(":benchmark")

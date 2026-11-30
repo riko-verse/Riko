@@ -1,13 +1,39 @@
-*.iml
+# Android / Gradle build outputs
 .gradle/
-/local.properties
-/.idea/
+build/
+app/build/
+*.apk
+*.aab
+*.dex
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.iws
+local.properties
+
+# Node / web tooling (যদি থাকে)
+node_modules/
+dist/
+.next/
+.nuxt/
+
+# Archives (never ship source zips)
+*.zip
+*.rar
+*.7z
+
+# Reference material (248MB decompiled/opensource refs — never commit)
+extra rare files to use/
+
+# OS junk
 .DS_Store
-/build/
-/*/build/
-/*/*/build/
-/captures/
-.externalNativeBuild/
-.cxx/
-*.jks
-*.keystore
+Thumbs.db
+
+# Logs
+*.log
+logs/
+# Local session and credential dumps
+/docs/session-continue-*.json
+
+/docs/session-continue-*.json

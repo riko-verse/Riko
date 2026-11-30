@@ -1,5 +1,6 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Nex Mesh</string>
-    <color name="ic_launcher_background">#F6F8FC</color>
+    <string name="app_name">Riko Music</string>
+    <string name="app_tagline">Enjoy with your style</string>
+    <string name="channel_name">Riko Music Playback</string>
+    <string name="channel_description">Music playback controls</string>
 </resources>

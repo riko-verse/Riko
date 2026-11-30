@@ -78,6 +78,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rikodev.motion.RikoSpeed
+import com.rikodev.motion.animateRiko
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -590,10 +592,9 @@ private fun SatelliteInactivePairCapsule(
             listOf(leftTab, rightTab).forEach { item ->
                 val interactionSource = remember { MutableInteractionSource() }
                 val pressed by interactionSource.collectIsPressedAsState()
-                val pressScale by animateFloatAsState(
-                    targetValue = if (pressed) 0.90f else 1f,
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 500f),
-                    label = "InactiveTabPress"
+                val pressRiko = animateRiko(
+                    target = if (pressed) 0.90f else 1f,
+                    speed = RikoSpeed.FAST
                 )
 
                 Box(
@@ -601,8 +602,9 @@ private fun SatelliteInactivePairCapsule(
                         .weight(1f)
                         .fillMaxHeight()
                         .graphicsLayer {
-                            scaleX = pressScale
-                            scaleY = pressScale
+                            val ps = pressRiko.value
+                            scaleX = ps
+                            scaleY = ps
                         }
                         .clickable(
                             interactionSource = interactionSource,

@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreVert
@@ -100,7 +103,12 @@ import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextSecondary
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextTertiary
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoShape
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoSpacing
+import com.rikodev.motion.RikoSpeed
+import com.rikodev.motion.animateRiko
+import com.rikodev.music.android.core.designsystem.riko.components.RikoFrostedLayeredMenu
+import com.rikodev.music.android.core.designsystem.riko.components.RikoGlassMenuEntry
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTypography
+import com.rikodev.music.android.core.designsystem.theme.LocalIsLightTheme
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoThemeV2
 import com.rikodev.music.android.core.experience.ColorState
 import com.rikodev.music.android.core.experience.wave.WaveState
@@ -803,132 +811,149 @@ private fun NpTopCapsule(
         }
     }
 
+    val isLight = LocalIsLightTheme.current
+    val activePillBrush = remember {
+        Brush.linearGradient(
+            colorStops = arrayOf(
+                0.00f to Color(0xFF8B66F5),
+                0.55f to Color(0xFF6C43E0),
+                1.00f to Color(0xFF4E2BBE)
+            )
+        )
+    }
+    val glassBgBrush = remember(isLight) {
+        if (isLight) {
+            Brush.verticalGradient(
+                0f to Color.White.copy(alpha = 0.88f),
+                1f to Color(0xFFEDE8FC).copy(alpha = 0.80f)
+            )
+        } else {
+            Brush.verticalGradient(
+                0f to Color(0xFF1F1642).copy(alpha = 0.78f),
+                1f to Color(0xFF150E34).copy(alpha = 0.70f)
+            )
+        }
+    }
+    val glassBorderBrush = remember(isLight) {
+        if (isLight) {
+            Brush.verticalGradient(
+                0f to Color(0xFF7C58E8).copy(alpha = 0.38f),
+                1f to Color(0xFF7C58E8).copy(alpha = 0.16f)
+            )
+        } else {
+            Brush.verticalGradient(
+                0f to Color(0xFFE7DEFF).copy(alpha = 0.42f),
+                1f to Color(0xFF9B86E8).copy(alpha = 0.16f)
+            )
+        }
+    }
+    val glassIconTint = if (isLight) Color(0xFF3B2B66) else Color(0xFFE7DEFF)
+
+    // 02 — SATELLITE TWIN DOCK: Royal-Purple Left Pill + Frosted-Glass Right Action Capsule
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp)
-            .clip(RikoShape.Card)
-            .background(Color(0xB3140A24))
-            .padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .height(50.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        IconButton(onClick = onCollapse, modifier = Modifier.size(48.dp)) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Collapse player",
-                tint = RikoTextPrimary,
-                modifier = Modifier.size(22.dp)
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            horizontalAlignment = Alignment.CenterHorizontally
+        // Left Pill: Collapse arrow + "Now Playing"
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .height(46.dp)
+                .shadow(
+                    elevation = 12.dp,
+                    shape = CircleShape,
+                    ambientColor = Color(0xFF6C43E0).copy(alpha = 0.50f),
+                    spotColor = Color(0xFF6C43E0).copy(alpha = 0.50f)
+                )
+                .clip(CircleShape)
+                .background(activePillBrush)
+                .border(1.1.dp, Color.White.copy(alpha = 0.32f), CircleShape)
+                .clickable(onClick = onCollapse)
+                .padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
         ) {
+            Icon(
+                imageVector = Icons.Rounded.ArrowDownward,
+                contentDescription = "Collapse player",
+                tint = Color.White,
+                modifier = Modifier.size(19.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "NOW PLAYING",
-                style = RikoTypography.Overline,
-                color = RikoTextPrimary,
+                text = "Now Playing",
+                style = RikoTypography.Label,
+                color = Color.White,
                 fontWeight = FontWeight.SemiBold,
-                letterSpacing = 2.sp,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = "RIKO MUSIC",
-                style = RikoTypography.Caption,
-                color = RikoTextSecondary,
-                letterSpacing = 3.sp,
-                textAlign = TextAlign.Center
+                letterSpacing = 0.3.sp,
+                maxLines = 1
             )
         }
-        IconButton(onClick = onOpenVisualizer, modifier = Modifier.size(48.dp)) {
-            Icon(
-                imageVector = Icons.Rounded.GraphicEq,
-                contentDescription = "Open visualizer",
-                tint = RikoTextPrimary.copy(alpha = 0.75f),
-                modifier = Modifier.size(22.dp)
-            )
-        }
-        IconButton(onClick = onToggleFavorite, modifier = Modifier.size(48.dp)) {
-            Icon(
-                imageVector = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
-                tint = if (isFavorite) AccentViolet else RikoTextPrimary.copy(alpha = 0.75f),
-                modifier = Modifier
-                    .size(22.dp)
-                    .graphicsLayer {
-                        scaleX = starScale.value
-                        scaleY = starScale.value
-                    }
-            )
-        }
-        Box {
-            IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp)) {
+
+        // Right Frosted Glass Pill: Star (Favorite) + Visualizer/EQ + More Menu
+        Row(
+            modifier = Modifier
+                .height(46.dp)
+                .shadow(
+                    elevation = 10.dp,
+                    shape = CircleShape,
+                    ambientColor = Color(0xFF05030E).copy(alpha = if (isLight) 0.14f else 0.45f),
+                    spotColor = Color(0xFF05030E).copy(alpha = if (isLight) 0.14f else 0.45f)
+                )
+                .clip(CircleShape)
+                .background(glassBgBrush)
+                .border(1.1.dp, glassBorderBrush, CircleShape)
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onToggleFavorite, modifier = Modifier.size(40.dp)) {
                 Icon(
-                    imageVector = Icons.Rounded.MoreVert,
-                    contentDescription = "More options",
-                    tint = RikoTextPrimary,
-                    modifier = Modifier.size(22.dp)
+                    imageVector = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                    contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
+                    tint = if (isFavorite) Color(0xFFA78BFA) else glassIconTint,
+                    modifier = Modifier
+                        .size(20.dp)
+                        .graphicsLayer {
+                            scaleX = starScale.value
+                            scaleY = starScale.value
+                        }
                 )
             }
-            DropdownMenu(
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false }
-            ) {
-                DropdownMenuItem(
-                    text = { Text("Equalizer") },
-                    leadingIcon = { Icon(Icons.Rounded.Tune, contentDescription = null) },
-                    onClick = {
-                        menuOpen = false
-                        onOpenEqualizer()
-                    }
-                )
-                // D-15: the missing 6th entry — routes to the existing lyrics
-                // sheet (was unreachable: no menu path at all).
-                DropdownMenuItem(
-                    text = { Text("Lyrics") },
-                    leadingIcon = { Icon(Icons.Rounded.MusicNote, contentDescription = null) },
-                    onClick = {
-                        menuOpen = false
-                        onOpenLyrics()
-                    }
-                )
-                DropdownMenuItem(text = { Text("Music DNA") }, onClick = {
-                    menuOpen = false
-                    onOpenDna()
-                })
-                DropdownMenuItem(
-                    text = { Text("Visualizer") },
-                    leadingIcon = { Icon(Icons.Rounded.GraphicEq, contentDescription = null) },
-                    onClick = {
-                        menuOpen = false
-                        onOpenVisualizer()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("Song info") },
-                    leadingIcon = { Icon(Icons.Rounded.Info, contentDescription = null) },
-                    onClick = {
-                        menuOpen = false
-                        onOpenInfo()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("Sleep timer") },
-                    leadingIcon = { Icon(Icons.Rounded.Timer, contentDescription = null) },
-                    onClick = {
-                        menuOpen = false
-                        onOpenSleepTimer()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("Add to playlist") },
-                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null) },
-                    onClick = {
-                        menuOpen = false
-                        onOpenAddToPlaylist()
-                    }
+            IconButton(onClick = onOpenVisualizer, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    imageVector = Icons.Rounded.GraphicEq,
+                    contentDescription = "Open visualizer",
+                    tint = glassIconTint,
+                    modifier = Modifier.size(20.dp)
                 )
             }
+            Box {
+                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(40.dp)) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = "More options",
+                        tint = glassIconTint,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                RikoFrostedLayeredMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                    title = "NOW PLAYING",
+                    items = listOf(
+                        RikoGlassMenuEntry("Equalizer", Icons.Rounded.Tune, onClick = onOpenEqualizer),
+                        RikoGlassMenuEntry("Lyrics", Icons.Rounded.MusicNote, onClick = onOpenLyrics),
+                        RikoGlassMenuEntry("Music DNA", Icons.Rounded.GraphicEq, onClick = onOpenDna),
+                        RikoGlassMenuEntry("Visualizer", Icons.Rounded.GraphicEq, onClick = onOpenVisualizer),
+                        RikoGlassMenuEntry("Song info", Icons.Rounded.Info, onClick = onOpenInfo),
+                        RikoGlassMenuEntry("Sleep timer", Icons.Rounded.Timer, onClick = onOpenSleepTimer),
+                        RikoGlassMenuEntry("Add to playlist", Icons.AutoMirrored.Rounded.PlaylistAdd, onClick = onOpenAddToPlaylist)
+                    )
+                )
+        }
         }
     }
 }
@@ -1065,12 +1090,33 @@ private fun UpNextSection(
             color = RikoTextTertiary,
             modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
         )
+        val upNextLight = LocalIsLightTheme.current
+        val upNextInteraction = remember { MutableInteractionSource() }
+        val upNextPressed by upNextInteraction.collectIsPressedAsState()
+        val upNextPressRiko = animateRiko(if (upNextPressed) 0.97f else 1f, speed = RikoSpeed.FAST)
+        val upNextShape = RoundedCornerShape(18.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(RikoCornerRadius.MD))
-                .background(RikoThemeV2.Colors.surface.copy(alpha = 0.85f))
-                .clickable(onClick = onOpenQueue)
+                .graphicsLayer {
+                    val ps = upNextPressRiko.value
+                    scaleX = ps
+                    scaleY = ps
+                }
+                .clip(upNextShape)
+                .background(
+                    if (upNextLight) {
+                        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.86f), Color(0xFFEDE8FC).copy(alpha = 0.78f)))
+                    } else {
+                        Brush.verticalGradient(listOf(Color(0xFF1F1642).copy(alpha = 0.78f), Color(0xFF130D2A).copy(alpha = 0.74f)))
+                    }
+                )
+                .border(
+                    1.dp,
+                    if (upNextLight) Color(0xFF7C58E8).copy(alpha = 0.28f) else Color(0xFFE7DEFF).copy(alpha = 0.28f),
+                    upNextShape
+                )
+                .clickable(interactionSource = upNextInteraction, indication = null, onClick = onOpenQueue)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

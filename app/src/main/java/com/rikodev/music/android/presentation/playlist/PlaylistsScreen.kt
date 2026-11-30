@@ -46,6 +46,8 @@ import com.rikodev.music.android.core.designsystem.riko.components.RikoGlassSurf
 import com.rikodev.music.android.core.designsystem.riko.components.RikoIconButton
 import com.rikodev.music.android.core.designsystem.riko.components.RikoPrimaryButton
 import com.rikodev.music.android.core.designsystem.riko.components.RikoSecondaryButton
+import com.rikodev.music.android.core.designsystem.riko.components.RikoFrostedLayeredMenu
+import com.rikodev.music.android.core.designsystem.riko.components.RikoGlassMenuEntry
 import com.rikodev.music.android.core.designsystem.riko.components.RikoSortDropdownChip
 import com.rikodev.music.android.core.designsystem.riko.shell.LocalRikoShellMetrics
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoComponentSize
@@ -152,38 +154,18 @@ fun PlaylistsScreen(
                         label = sortLabels[sortMode],
                         onClick = { sortMenuExpanded = true }
                     )
-                    DropdownMenu(
+                    RikoFrostedLayeredMenu(
                         expanded = sortMenuExpanded,
-                        onDismissRequest = { sortMenuExpanded = false }
-                    ) {
-                        sortLabels.forEachIndexed { index, label ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = label,
-                                        style = RikoTypography.Label,
-                                        color = if (index == sortMode) {
-                                            RikoTextPrimary
-                                        } else {
-                                            RikoTextSecondary
-                                        }
-                                    )
-                                },
-                                trailingIcon = {
-                                    if (index == sortMode) {
-                                        Icon(
-                                            Icons.Rounded.Check,
-                                            contentDescription = "Active"
-                                        )
-                                    }
-                                },
-                                onClick = {
-                                    sortMode = index
-                                    sortMenuExpanded = false
-                                }
+                        onDismissRequest = { sortMenuExpanded = false },
+                        title = "SORT PLAYLISTS",
+                        items = sortLabels.mapIndexed { index, label ->
+                            RikoGlassMenuEntry(
+                                label = label,
+                                selected = index == sortMode,
+                                onClick = { sortMode = index }
                             )
                         }
-                    }
+                    )
                 }
             }
         }

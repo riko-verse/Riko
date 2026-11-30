@@ -98,6 +98,8 @@ import com.rikodev.music.android.core.designsystem.riko.components.rememberRikoH
 import com.rikodev.music.android.core.designsystem.riko.theme.AccentMagenta
 import com.rikodev.music.android.core.designsystem.riko.theme.AccentViolet
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoBlue
+import com.rikodev.music.android.core.designsystem.riko.components.RikoFrostedLayeredMenu
+import com.rikodev.music.android.core.designsystem.riko.components.RikoGlassMenuEntry
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextPrimary
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextSecondary
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTypography
@@ -1049,90 +1051,37 @@ private fun LiquidSecondaryContextMenu(
     onOpenFullPlayer: () -> Unit,
     onCollapse: () -> Unit
 ) {
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        modifier = Modifier
-            .background(Color(0xF5141226), RoundedCornerShape(16.dp))
-    ) {
-        DropdownMenuItem(
-            text = { Text("Full Now Playing", color = RikoTextPrimary) },
-            leadingIcon = { Icon(Icons.Rounded.KeyboardArrowUp, null, tint = AccentViolet) },
-            onClick = { onDismiss(); onOpenFullPlayer() }
+    val entries = buildList {
+        add(RikoGlassMenuEntry("Full Now Playing", Icons.Rounded.KeyboardArrowUp, accentTint = AccentViolet, onClick = onOpenFullPlayer))
+        add(
+            RikoGlassMenuEntry(
+                label = if (isFavorite) "Remove Favorite" else "Add to Favorites",
+                icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                accentTint = AccentMagenta,
+                onClick = onToggleFavorite
+            )
         )
-        DropdownMenuItem(
-            text = { Text(if (isFavorite) "Remove Favorite" else "Add to Favorites", color = RikoTextPrimary) },
-            leadingIcon = {
-                Icon(
-                    if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                    null,
-                    tint = AccentMagenta
-                )
-            },
-            onClick = { onDismiss(); onToggleFavorite() }
-        )
-        DropdownMenuItem(
-            text = { Text("Add to Playlist", color = RikoTextPrimary) },
-            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null, tint = RikoTextPrimary) },
-            onClick = { onDismiss(); onOpenAddToPlaylist() }
-        )
-
+        add(RikoGlassMenuEntry("Add to Playlist", Icons.AutoMirrored.Rounded.PlaylistAdd, onClick = onOpenAddToPlaylist))
         ContinuumContextAction.forSection(activeSection).forEach { action ->
             when (action) {
-                ContinuumContextAction.QUEUE -> DropdownMenuItem(
-                    text = { Text("Queue", color = RikoTextPrimary) },
-                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, tint = RikoTextSecondary) },
-                    onClick = { onDismiss(); onOpenQueue() }
-                )
-                ContinuumContextAction.LYRICS -> DropdownMenuItem(
-                    text = { Text("Lyrics", color = RikoTextPrimary) },
-                    leadingIcon = { Icon(Icons.Rounded.Lyrics, null, tint = RikoTextSecondary) },
-                    onClick = { onDismiss(); onOpenLyrics() }
-                )
-                ContinuumContextAction.MDNA -> DropdownMenuItem(
-                    text = { Text("MDNA & Equalizer", color = RikoTextPrimary) },
-                    leadingIcon = { Icon(Icons.Rounded.GraphicEq, null, tint = RikoTextSecondary) },
-                    onClick = { onDismiss(); onOpenEqualizer() }
-                )
-                ContinuumContextAction.ARTIST -> DropdownMenuItem(
-                    text = { Text("Explore Artist", color = RikoTextPrimary) },
-                    leadingIcon = { Icon(Icons.Rounded.Info, null, tint = RikoTextSecondary) },
-                    onClick = { onDismiss(); onOpenSearch() }
-                )
-                ContinuumContextAction.ALBUM -> if (song.albumId > 0L) {
-                    DropdownMenuItem(
-                        text = { Text("Go to Album", color = RikoTextPrimary) },
-                        leadingIcon = { Icon(Icons.Rounded.Info, null, tint = RikoTextSecondary) },
-                        onClick = { onDismiss(); onOpenAlbum(song.albumId) }
-                    )
-                }
-                ContinuumContextAction.SONG_INFO -> DropdownMenuItem(
-                    text = { Text("Song Info", color = RikoTextPrimary) },
-                    leadingIcon = { Icon(Icons.Rounded.Info, null, tint = RikoTextSecondary) },
-                    onClick = { onDismiss(); onOpenSongInfo() }
-                )
-                ContinuumContextAction.PLAYLISTS -> DropdownMenuItem(
-                    text = { Text("Open Playlists", color = RikoTextPrimary) },
-                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, tint = RikoTextSecondary) },
-                    onClick = { onDismiss(); onOpenPlaylistsSection() }
-                )
+                ContinuumContextAction.QUEUE -> add(RikoGlassMenuEntry("Queue", Icons.AutoMirrored.Rounded.QueueMusic, onClick = onOpenQueue))
+                ContinuumContextAction.LYRICS -> add(RikoGlassMenuEntry("Lyrics", Icons.Rounded.Lyrics, onClick = onOpenLyrics))
+                ContinuumContextAction.MDNA -> add(RikoGlassMenuEntry("MDNA & Equalizer", Icons.Rounded.GraphicEq, onClick = onOpenEqualizer))
+                ContinuumContextAction.ARTIST -> add(RikoGlassMenuEntry("Explore Artist", Icons.Rounded.Info, onClick = onOpenSearch))
+                ContinuumContextAction.ALBUM -> if (song.albumId > 0L) add(RikoGlassMenuEntry("Go to Album", Icons.Rounded.Info, onClick = { onOpenAlbum(song.albumId) }))
+                ContinuumContextAction.SONG_INFO -> add(RikoGlassMenuEntry("Song Info", Icons.Rounded.Info, onClick = onOpenSongInfo))
+                ContinuumContextAction.PLAYLISTS -> add(RikoGlassMenuEntry("Open Playlists", Icons.AutoMirrored.Rounded.QueueMusic, onClick = onOpenPlaylistsSection))
                 else -> Unit
             }
         }
-
-        if (activeSection != ContinuumSection.EXPLORE) {
-            DropdownMenuItem(
-                text = { Text("Song Info", color = RikoTextPrimary) },
-                leadingIcon = { Icon(Icons.Rounded.Info, null, tint = RikoTextSecondary) },
-                onClick = { onDismiss(); onOpenSongInfo() }
-            )
-        }
-        DropdownMenuItem(
-            text = { Text("Collapse to Living Dock", color = RikoTextSecondary) },
-            leadingIcon = { Icon(Icons.Rounded.CloseFullscreen, null, tint = RikoTextSecondary) },
-            onClick = { onDismiss(); onCollapse() }
-        )
+        add(RikoGlassMenuEntry("Collapse Dock", Icons.Rounded.Close, onClick = onCollapse))
     }
+    RikoFrostedLayeredMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        title = "QUICK ACTIONS",
+        items = entries
+    )
 }
 
 fun formatNexusTime(ms: Long): String {

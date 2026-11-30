@@ -37,6 +37,8 @@ import com.rikodev.music.android.core.designsystem.riko.theme.RikoComponentSize
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoMotion
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoPurple
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoSpacing
+import com.rikodev.motion.RikoFx
+import com.rikodev.motion.RikoVisibility
 import com.rikodev.music.android.core.designsystem.theme.LocalIsLightTheme
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -171,40 +173,30 @@ fun RikoAppShell(
                 }
 
                 if (bottomNavEdgeToEdge) {
-                    Box(
+                    RikoVisibility(
+                        visible = bottomNavVisible,
+                        fx = RikoFx.fromBottom(),
+                        keepWarm = true,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                     ) {
-                        AnimatedVisibility(
-                            visible = bottomNavVisible,
-                            enter = fadeIn(RikoMotion.normal()) +
-                                expandVertically(RikoMotion.normal(), clip = false),
-                            exit = fadeOut(RikoMotion.normal()) +
-                                shrinkVertically(RikoMotion.normal(), clip = false)
-                        ) {
-                            bottomNav()
-                        }
+                        bottomNav()
                     }
                 } else {
-                    Column(
+                    RikoVisibility(
+                        visible = bottomNavVisible,
+                        fx = RikoFx.fromBottom(),
+                        keepWarm = true,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .navigationBarsPadding()
                             .padding(horizontal = RikoSpacing.LG)
                     ) {
-                        AnimatedVisibility(
-                            visible = bottomNavVisible,
-                            enter = fadeIn(RikoMotion.normal()) +
-                                expandVertically(RikoMotion.normal(), clip = false),
-                            exit = fadeOut(RikoMotion.normal()) +
-                                shrinkVertically(RikoMotion.normal(), clip = false)
-                        ) {
-                            Column(modifier = Modifier.padding(horizontal = 24.dp)) {
-                                bottomNav()
-                                Spacer(Modifier.height(metrics.bottomMargin))
-                            }
+                        Column(modifier = Modifier.padding(horizontal = 24.dp)) {
+                            bottomNav()
+                            Spacer(Modifier.height(metrics.bottomMargin))
                         }
                     }
                 }

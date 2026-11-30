@@ -29,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.rikodev.music.android.core.designsystem.riko.components.RikoIconButton
+import com.rikodev.music.android.core.designsystem.riko.components.RikoFrostedLayeredMenu
+import com.rikodev.music.android.core.designsystem.riko.components.RikoGlassMenuEntry
 import com.rikodev.music.android.core.designsystem.riko.components.RikoSortDropdownChip
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoSpacing
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextPrimary
@@ -179,38 +181,18 @@ fun FavoritesScreen(
                                 label = sortLabels[sortMode],
                                 onClick = { sortMenuExpanded = true }
                             )
-                            DropdownMenu(
+                            RikoFrostedLayeredMenu(
                                 expanded = sortMenuExpanded,
-                                onDismissRequest = { sortMenuExpanded = false }
-                            ) {
-                                sortLabels.forEachIndexed { index, label ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                text = label,
-                                                style = RikoTypography.Label,
-                                                color = if (index == sortMode) {
-                                                    RikoTextPrimary
-                                                } else {
-                                                    RikoTextSecondary
-                                                }
-                                            )
-                                        },
-                                        trailingIcon = {
-                                            if (index == sortMode) {
-                                                Icon(
-                                                    Icons.Rounded.Check,
-                                                    contentDescription = "Active"
-                                                )
-                                            }
-                                        },
-                                        onClick = {
-                                            sortMode = index
-                                            sortMenuExpanded = false
-                                        }
+                                onDismissRequest = { sortMenuExpanded = false },
+                                title = "SORT FAVORITES",
+                                items = sortLabels.mapIndexed { index, label ->
+                                    RikoGlassMenuEntry(
+                                        label = label,
+                                        selected = index == sortMode,
+                                        onClick = { sortMode = index }
                                     )
                                 }
-                            }
+                            )
                         }
                     }
                 }

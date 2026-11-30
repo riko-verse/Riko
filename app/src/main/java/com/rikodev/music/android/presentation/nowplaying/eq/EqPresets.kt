@@ -13,8 +13,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.rikodev.music.android.core.designsystem.riko.components.RikoFrostedLayeredMenu
+import com.rikodev.music.android.core.designsystem.riko.components.RikoGlassMenuEntry
+import com.rikodev.music.android.core.designsystem.riko.components.RikoFrostedLayeredMenu
+import com.rikodev.music.android.core.designsystem.riko.components.RikoGlassMenuEntryItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -72,44 +74,26 @@ fun EqPresetDropdown(
         )
         Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = eq.accent)
 
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        val presetEntries = buildList {
             if (factoryNames.isNotEmpty()) {
-                DropdownMenuItem(
-                    text = { Text("Factory", fontSize = EqType.Micro.fontSize, color = eq.textSecondary) },
-                    onClick = {},
-                    enabled = false
-                )
+                add(RikoGlassMenuEntry("Factory", isSectionHeader = true))
                 factoryNames.forEach { name ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(name, color = if (name == current) eq.accent else eq.textPrimary)
-                        },
-                        onClick = {
-                            expanded = false
-                            onSelected(name)
-                        }
-                    )
+                    add(RikoGlassMenuEntry(label = name, selected = name == current, onClick = { onSelected(name) }))
                 }
             }
             if (userNames.isNotEmpty()) {
-                DropdownMenuItem(
-                    text = { Text("User", fontSize = EqType.Micro.fontSize, color = eq.textSecondary) },
-                    onClick = {},
-                    enabled = false
-                )
+                add(RikoGlassMenuEntry("User", isSectionHeader = true))
                 userNames.forEach { name ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(name, color = if (name == current) eq.accent else eq.textPrimary)
-                        },
-                        onClick = {
-                            expanded = false
-                            onSelected(name)
-                        }
-                    )
+                    add(RikoGlassMenuEntry(label = name, selected = name == current, onClick = { onSelected(name) }))
                 }
             }
         }
+        RikoFrostedLayeredMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            title = "EQ PRESETS",
+            items = presetEntries
+        )
     }
 }
 

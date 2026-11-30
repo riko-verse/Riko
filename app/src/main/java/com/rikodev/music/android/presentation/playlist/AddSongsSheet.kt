@@ -1,5 +1,9 @@
 package com.rikodev.music.android.presentation.playlist
 
+import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextPrimary
+import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextSecondary
+import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextTertiary
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

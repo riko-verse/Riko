@@ -27,8 +27,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rikodev.music.android.core.designsystem.components.IconBadge
-import com.rikodev.music.android.core.designsystem.theme.TextPrimary
-import com.rikodev.music.android.core.designsystem.theme.TextSecondary
+import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextPrimary
+import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextSecondary
 
 @Composable
 fun SettingsRow(
@@ -48,9 +48,9 @@ fun SettingsRow(
     ) {
         IconBadge(icon = icon, tint = iconTint, contentDescription = null)
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, color = RikoTextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             if (subtitle != null) {
-                Text(subtitle, color = TextSecondary, fontSize = 12.sp)
+                Text(subtitle, color = RikoTextSecondary, fontSize = 12.sp)
             }
         }
         trailing()

@@ -33,6 +33,7 @@ import com.rikodev.music.android.core.designsystem.riko.theme.RikoMotion
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoSpacing
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextPrimary
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTypography
+import com.rikodev.music.android.core.designsystem.theme.LocalIsLightTheme
 
 // ─────────────────────────────────────────────────────────────────────────────
 // RIKO — SECONDARY BUTTON (SM-UI-SPEC-001 v2.0, Section 2.8)
@@ -70,7 +71,7 @@ fun RikoSecondaryButton(
             .alpha(if (enabled) 1f else 0.45f)
             .height(RikoComponentSize.PrimaryButtonHeight)
             .clip(RoundedCornerShape(50))
-            .background(Color.White.copy(alpha = glassAlpha))  // spec 2.8: animated glass fill
+            .background(if (LocalIsLightTheme.current) Color(0xFF7C3AED).copy(alpha = glassAlpha * 0.75f) else Color.White.copy(alpha = glassAlpha))
             .border(1.dp, RikoGlassBorder, RoundedCornerShape(50))
             .clickable(
                 interactionSource = interaction,

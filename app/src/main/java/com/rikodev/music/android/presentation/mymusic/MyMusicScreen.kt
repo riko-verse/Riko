@@ -55,6 +55,7 @@ import com.rikodev.music.android.core.designsystem.riko.shell.LocalRikoShellMetr
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoCornerRadius
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoGlass
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoSpacing
+import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextPrimary
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoSurface
 import com.rikodev.music.android.presentation.home.components.HomeEmpty
 import com.rikodev.music.android.presentation.collection.components.CollectionEmptyState
@@ -169,13 +170,13 @@ fun MyMusicScreen(
                 Icon(
                     Icons.Filled.QueueMusic,
                     contentDescription = "Playlists",
-                    tint = RikoThemeV2.Colors.onBackground,
+                    tint = RikoTextPrimary,
                     modifier = Modifier.size(48.dp).clickable(role = Role.Button, onClick = onPlaylistsClick).padding(12.dp)
                 )
                 Icon(
                     Icons.Filled.Favorite,
                     contentDescription = "Favorites",
-                    tint = RikoThemeV2.Colors.onBackground,
+                    tint = RikoTextPrimary,
                     modifier = Modifier.size(48.dp).clickable(role = Role.Button, onClick = onFavoritesClick).padding(12.dp)
                 )
             }

@@ -183,13 +183,14 @@ fun ContinuumBottomNavBar(
         }
     }
 
-    val fadeBaseColor = if (isLight) Color(0xFFF3EEFE) else Color(0xFF120D27)
+    val fadeBaseColor = if (isLight) Color(0xFFF3EEFE) else Color(0xFF0A0618)
     val bottomFadeBrush = remember(isLight) {
         Brush.verticalGradient(
             0.00f to fadeBaseColor.copy(alpha = 0.0f),
-            0.35f to fadeBaseColor.copy(alpha = 0.65f),
-            0.78f to fadeBaseColor.copy(alpha = 0.92f),
-            1.00f to fadeBaseColor.copy(alpha = 0.98f)
+            0.22f to fadeBaseColor.copy(alpha = 0.72f),
+            0.52f to fadeBaseColor.copy(alpha = 0.94f),
+            0.82f to fadeBaseColor.copy(alpha = 1.0f),
+            1.00f to fadeBaseColor.copy(alpha = 1.0f)
         )
     }
 
@@ -197,8 +198,7 @@ fun ContinuumBottomNavBar(
         modifier = modifier
             .fillMaxWidth()
             .background(bottomFadeBrush)
-            .navigationBarsPadding()
-            .padding(top = 14.dp, bottom = if (showBottomPill) 16.dp else 12.dp)
+            .padding(top = 28.dp, bottom = if (showBottomPill) 22.dp else 16.dp)
             .graphicsLayer { clip = false }
     ) {
         BoxWithConstraints(
@@ -294,7 +294,7 @@ private fun SatelliteActiveCapsule(
             val h = size.height
             val radius = h * 0.5f
 
-            val circleCx = 44f * pxScale
+            val circleCx = 46.5f * pxScale
             val circleCy = h * 0.5f
             val circleRadius = 35f * pxScale
             val orbitRotDeg = -24f + orbitTiltOffset
@@ -322,7 +322,7 @@ private fun SatelliteActiveCapsule(
             drawTiltedOrbitArc(
                 path = reusableArcPath,
                 center = Offset(circleCx, circleCy),
-                rx = 62f * pxScale,
+                rx = 54.5f * pxScale,
                 ry = 24f * pxScale,
                 rotationDeg = orbitRotDeg,
                 isFront = false,
@@ -387,7 +387,7 @@ private fun SatelliteActiveCapsule(
             drawTiltedOrbitArc(
                 path = reusableArcPath,
                 center = Offset(circleCx, circleCy),
-                rx = 62f * pxScale,
+                rx = 54.5f * pxScale,
                 ry = 24f * pxScale,
                 rotationDeg = orbitRotDeg,
                 isFront = true,

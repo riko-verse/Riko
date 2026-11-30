@@ -27,7 +27,7 @@ import com.rikodev.music.android.core.designsystem.riko.theme.RikoGlassBorder
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoMotion
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoPrimaryGradient
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoSpacing
-import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextPrimary
+import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextOnAccent
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextSecondary
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTypography
 
@@ -55,7 +55,7 @@ fun LibraryModeSelector(
         com.rikodev.music.android.presentation.mymusic.LibraryMode.entries.forEach { mode ->
             val isSelected = mode == selectedMode
             val textColor by animateColorAsState(
-                targetValue = if (isSelected) com.rikodev.music.android.core.designsystem.riko.theme.RikoTextPrimary
+                targetValue = if (isSelected) RikoTextOnAccent
                 else RikoTextSecondary,
                 animationSpec = RikoMotion.normal(),
                 label = "modeChipText"

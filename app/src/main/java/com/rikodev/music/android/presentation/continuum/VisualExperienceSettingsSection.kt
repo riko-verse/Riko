@@ -40,6 +40,7 @@ import com.rikodev.music.android.core.designsystem.riko.theme.RikoGlass
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoGlassBorder
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoSpacing
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextPrimary
+import com.rikodev.music.android.core.designsystem.riko.theme.RikoGlass
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextSecondary
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTypography
 
@@ -113,7 +114,7 @@ fun VisualExperienceSettingsSection(
                         .size(40.dp)
                         .clip(CircleShape)
                         .background(
-                            if (isSelected) AccentViolet.copy(alpha = 0.32f) else Color.White.copy(alpha = 0.08f)
+                            if (isSelected) AccentViolet.copy(alpha = 0.32f) else RikoGlass
                         ),
                     contentAlignment = Alignment.Center
                 ) {

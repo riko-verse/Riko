@@ -49,6 +49,7 @@ import com.rikodev.music.android.core.designsystem.riko.components.RikoTopBar
 import com.rikodev.music.android.core.designsystem.riko.components.rikoScreenFoundation
 import com.rikodev.music.android.core.designsystem.riko.shell.LocalRikoShellMetrics
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoSpacing
+import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextPrimary
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoThemeV2
 import com.rikodev.music.android.domain.model.Song
 import com.rikodev.music.android.presentation.home.components.HomeCategory
@@ -180,13 +181,13 @@ fun HomeScreen(
                         Icon(
                             Icons.Filled.Search,
                             contentDescription = "Search",
-                            tint = RikoThemeV2.Colors.onBackground,
+                            tint = RikoTextPrimary,
                             modifier = Modifier.size(48.dp).clickable(role = Role.Button, onClick = onSearchClick).padding(12.dp)
                         )
                         Icon(
                             Icons.Filled.Settings,
                             contentDescription = "Settings",
-                            tint = RikoThemeV2.Colors.onBackground,
+                            tint = RikoTextPrimary,
                             modifier = Modifier.size(48.dp).clickable(role = Role.Button, onClick = onSettingsClick).padding(12.dp)
                         )
                     }

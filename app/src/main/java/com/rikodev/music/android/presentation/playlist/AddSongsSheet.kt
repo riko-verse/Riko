@@ -92,7 +92,7 @@ fun AddSongsSheet(
                 "Add songs",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = TextPrimary
+                color = RikoTextPrimary
             )
             if (selectedIds.isNotEmpty()) {
                 Text(
@@ -113,13 +113,13 @@ fun AddSongsSheet(
             TextField(
                 value = filterText,
                 onValueChange = { filterText = it },
-                placeholder = { Text("Filter your library...", color = TextTertiary) },
+                placeholder = { Text("Filter your library...", color = RikoTextTertiary) },
                 leadingIcon = { Icon(Icons.Filled.Search, null, tint = accentColor) },
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent,
                     unfocusedContainerColor = Color.Transparent,
-                    focusedTextColor = TextPrimary,
-                    unfocusedTextColor = TextPrimary,
+                    focusedTextColor = RikoTextPrimary,
+                    unfocusedTextColor = RikoTextPrimary,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent
                 ),
@@ -136,14 +136,14 @@ fun AddSongsSheet(
                     Icon(
                         imageVector = Icons.Filled.LibraryMusic,
                         contentDescription = null,
-                        tint = TextSecondary,
+                        tint = RikoTextSecondary,
                         modifier = Modifier.size(40.dp)
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(
                         if (availableSongs.isEmpty()) "Every song is already in this playlist"
                         else "No matches for \"$filterText\"",
-                        color = TextSecondary,
+                        color = RikoTextSecondary,
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -215,7 +215,7 @@ private fun PickableSongRow(
                 .background(if (isSelected) accentColor else Color.Transparent)
                 .then(
                     if (!isSelected) {
-                        Modifier.border(width = 1.5.dp, color = TextTertiary, shape = CircleShape)
+                        Modifier.border(width = 1.5.dp, color = RikoTextTertiary, shape = CircleShape)
                     } else Modifier
                 ),
             contentAlignment = Alignment.Center
@@ -236,7 +236,7 @@ private fun PickableSongRow(
             Text(
                 text = cleanSongTitle(song.title),
                 style = MaterialTheme.typography.bodyLarge,
-                color = TextPrimary,
+                color = RikoTextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -245,7 +245,7 @@ private fun PickableSongRow(
                 Text(
                     text = artist,
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary,
+                    color = RikoTextSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

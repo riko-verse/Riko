@@ -23,7 +23,11 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Notifications
+import android.app.Activity
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.ui.platform.LocalContext
+import com.rikodev.music.android.service.MusicPlaybackService
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -72,6 +76,7 @@ fun RikoTopBar(
     searchPlaceholder: String = "Search",
     onBack: (() -> Unit)? = null,
     scrolled: Boolean = false,
+    showExitAction: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val backgroundColor by animateColorAsState(
@@ -97,11 +102,13 @@ fun RikoTopBar(
                 RikoTopBarStyle.Standard -> {
                     TopBarTitle(title, modifier = Modifier.weight(1f))
                     actions()
+                    if (showExitAction) TopBarExitButton()
                 }
                 RikoTopBarStyle.Back -> {
                     BackButton(onBack)
                     TopBarTitle(title, modifier = Modifier.weight(1f))
                     actions()
+                    if (showExitAction) TopBarExitButton()
                 }
                 RikoTopBarStyle.Centered -> {
                     BackButton(onBack)
@@ -110,6 +117,7 @@ fun RikoTopBar(
                         contentAlignment = Alignment.Center
                     ) { TopBarTitle(title) }
                     actions()
+                    if (showExitAction) TopBarExitButton()
                 }
                 RikoTopBarStyle.Search -> {
                     BackButton(onBack)
@@ -133,6 +141,7 @@ fun RikoTopBar(
                         }
                     }
                     actions()
+                    if (showExitAction) TopBarExitButton()
                 }
             }
         }
@@ -147,6 +156,21 @@ private fun TopBarTitle(title: String, modifier: Modifier = Modifier) {
         color = RikoTextPrimary,
         maxLines = 1,
         modifier = modifier
+    )
+}
+
+
+@Composable
+private fun TopBarExitButton() {
+    val context = LocalContext.current
+    RikoIconButton(
+        icon = Icons.Rounded.PowerSettingsNew,
+        contentDescription = "Exit App",
+        onClick = {
+            MusicPlaybackService.requestStop(context)
+            (context as? Activity)?.finishAndRemoveTask()
+        },
+        container = false
     )
 }
 

@@ -61,7 +61,10 @@ import com.rikodev.music.android.core.designsystem.riko.shell.LocalRikoShellMetr
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoThemeV2
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoCornerRadius
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoSpacing
+import com.rikodev.music.android.core.designsystem.riko.theme.RikoGlass
+import com.rikodev.music.android.core.designsystem.riko.theme.RikoPurple
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextPrimary
+import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextSecondary
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextTertiary
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTypography
 import com.rikodev.music.android.core.designsystem.theme.GlassTokens
@@ -245,14 +248,14 @@ fun V2SearchBar(
             .fillMaxWidth()
             .height(48.dp)
             .clip(RoundedCornerShape(RikoCornerRadius.MD))
-            .background(RikoThemeV2.Colors.surface)
+            .background(RikoGlass)
             .testTag(V2TestTags.SEARCH_FIELD)
     ) {
         BasicTextField(
             value = query,
             onValueChange = onQuery,
-            textStyle = RikoTypography.Body.copy(color = RikoThemeV2.Colors.onBackground),
-            cursorBrush = SolidColor(RikoThemeV2.Colors.accent),
+            textStyle = RikoTypography.Body.copy(color = RikoTextPrimary),
+            cursorBrush = SolidColor(RikoPurple),
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { onSearch() }),
@@ -267,7 +270,7 @@ fun V2SearchBar(
                     Icon(
                         imageVector = Icons.Filled.Search,
                         contentDescription = null,
-                        tint = RikoThemeV2.Colors.onBackgroundSecondary,
+                        tint = RikoTextSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.size(RikoSpacing.SM))
@@ -276,7 +279,7 @@ fun V2SearchBar(
                             Text(
                                 text = "Search songs, artists...",
                                 style = RikoTypography.Body,
-                                color = RikoThemeV2.Colors.onBackgroundSecondary
+                                color = RikoTextSecondary
                             )
                         }
                         innerTextField()
@@ -285,7 +288,7 @@ fun V2SearchBar(
                         Icon(
                             imageVector = Icons.Filled.Close,
                             contentDescription = "Clear search",
-                            tint = RikoThemeV2.Colors.onBackgroundSecondary,
+                            tint = RikoTextSecondary,
                             modifier = Modifier.size(40.dp).clickable(role = Role.Button, onClick = onClear).padding(10.dp)
                         )
                     }
@@ -438,7 +441,7 @@ private fun SearchAlbumRow(album: SearchAlbumUi, onClick: () -> Unit) {
             modifier = Modifier
                 .size(48.dp)
                 .clip(RoundedCornerShape(RikoCornerRadius.SM))
-                .background(RikoThemeV2.Colors.surface)
+                .background(RikoGlass)
         ) {
             RikoArtwork(
                 model = rememberAlbumArtworkModel(album.albumId, ARTWORK_PX_ROW, songId = album.albumId),

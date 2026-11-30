@@ -40,6 +40,7 @@ import com.rikodev.music.android.core.designsystem.riko.components.V2TestTags
 import com.rikodev.music.android.core.designsystem.riko.components.rikoScreenFoundation
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoError
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoSpacing
+import com.rikodev.music.android.core.designsystem.riko.theme.RikoDivider
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextPrimary
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextTertiary
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoThemeV2
@@ -200,7 +201,7 @@ else -> {
             onDismissRequest = { detailViewModel.dismissAddSongsSheet() },
             sheetState = addSongsSheetState,
             containerColor = Color.Transparent,
-            contentColor = TextPrimary,
+            contentColor = RikoTextPrimary,
             dragHandle = null,
             shape = RikoShapes.TopSheet,
             modifier = Modifier.fillMaxHeight(0.85f)
@@ -225,7 +226,7 @@ if (showMoreSheet) {
             onDismissRequest = { showMoreSheet = false },
             sheetState = moreSheetState,
             containerColor = Color.Transparent,
-            contentColor = TextPrimary,
+            contentColor = RikoTextPrimary,
             dragHandle = null,
             shape = RikoShapes.TopSheet,
             modifier = Modifier.fillMaxHeight(0.5f)
@@ -251,7 +252,7 @@ if (showMoreSheet) {
             onDismissRequest = { showRenameSheet = false },
             sheetState = renameSheetState,
             containerColor = Color.Transparent,
-            contentColor = TextPrimary,
+            contentColor = RikoTextPrimary,
             dragHandle = null,
             shape = RikoShapes.TopSheet,
             modifier = Modifier.fillMaxHeight(0.5f)
@@ -277,7 +278,7 @@ if (showMoreSheet) {
             onDismissRequest = { showDeleteSheet = false },
             sheetState = deleteSheetState,
             containerColor = Color.Transparent,
-            contentColor = TextPrimary,
+            contentColor = RikoTextPrimary,
             dragHandle = null,
             shape = RikoShapes.TopSheet,
             modifier = Modifier.fillMaxHeight(0.5f)
@@ -316,7 +317,7 @@ fun PlaylistDetailContent(
         Text(
             text = title,
             style = RikoThemeV2.Type.npTitle,
-            color = RikoThemeV2.Colors.onBackground,
+            color = RikoTextPrimary,
             modifier = Modifier.padding(horizontal = RikoSpacing.LG, vertical = RikoSpacing.SM)
         )
         Text(
@@ -364,14 +365,14 @@ private fun V2CircleIcon(icon: ImageVector, description: String) {
         modifier = Modifier
             .size(48.dp)
             .clip(CircleShape)
-            .border(1.dp, RikoThemeV2.Colors.divider, CircleShape)
+            .border(1.dp, RikoDivider, CircleShape)
             .clickable(role = Role.Button, onClick = {}),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = description,
-            tint = RikoThemeV2.Colors.onBackground,
+            tint = RikoTextPrimary,
             modifier = Modifier.size(20.dp)
         )
     }

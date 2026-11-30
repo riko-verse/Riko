@@ -344,6 +344,17 @@ class MainActivity : ComponentActivity() {
     // frequency even while the app was backgrounded. onStart()/onStop() are
     // the Activity's own real lifecycle callbacks, so bridges now start only
     // when RIKO is actually visible and stop the moment it isn't.
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                hide(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
+            }
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         experienceDataHub.startBridges()

@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoMaterialTypography
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -128,6 +130,8 @@ fun RikoMusicTheme(
                 WindowCompat.setDecorFitsSystemWindows(window, false)
 
                 WindowCompat.getInsetsController(window, view).apply {
+                    systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    hide(WindowInsetsCompat.Type.navigationBars())
                     isAppearanceLightStatusBars = isLight
                     isAppearanceLightNavigationBars = isLight
                 }

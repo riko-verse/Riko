@@ -40,7 +40,7 @@ import com.rikodev.music.android.core.designsystem.theme.RikoShapes
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoMotion
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoComponentSize
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoSpacing
-import com.rikodev.music.android.core.designsystem.theme.TextPrimary
+import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextPrimary
 import com.rikodev.music.android.core.designsystem.animation.ProvideRikoLiveClock
 import com.rikodev.music.android.core.designsystem.animation.rememberReduceMotion
 import com.rikodev.music.android.presentation.continuum.ContinuumLibraryHubScreen
@@ -784,7 +784,7 @@ fun RikoNavGraph(
                 onDismissRequest = { showEqSheet = false },
                 sheetState = eqSheetState,
                 containerColor = Color.Transparent,
-                contentColor = TextPrimary,
+                contentColor = RikoTextPrimary,
                 dragHandle = null,
                 shape = sheetTopShape
             ) {
@@ -806,7 +806,7 @@ fun RikoNavGraph(
                 onDismissRequest = { showLyricsSheet = false },
                 sheetState = lyricsSheetState,
                 containerColor = Color.Transparent,
-                contentColor = TextPrimary,
+                contentColor = RikoTextPrimary,
                 dragHandle = null,
                 shape = sheetTopShape,
                 modifier = Modifier.fillMaxHeight(0.85f)
@@ -824,7 +824,7 @@ fun RikoNavGraph(
                 onDismissRequest = { showQueueSheet = false },
                 sheetState = queueSheetState,
                 containerColor = Color.Transparent,
-                contentColor = TextPrimary,
+                contentColor = RikoTextPrimary,
                 dragHandle = null,
                 shape = sheetTopShape,
                 modifier = Modifier.fillMaxHeight(0.85f)
@@ -846,7 +846,7 @@ fun RikoNavGraph(
                 onDismissRequest = { showInfoSheet = false },
                 sheetState = infoSheetState,
                 containerColor = Color.Transparent,
-                contentColor = TextPrimary,
+                contentColor = RikoTextPrimary,
                 dragHandle = null,
                 shape = sheetTopShape
             ) {
@@ -862,7 +862,7 @@ fun RikoNavGraph(
             ModalBottomSheet(
                 onDismissRequest = { showAddToPlaylistSheet = false },
                 containerColor = Color.Transparent,
-                contentColor = TextPrimary,
+                contentColor = RikoTextPrimary,
                 dragHandle = null,
                 shape = sheetTopShape,
                 modifier = Modifier.fillMaxHeight(0.6f)
@@ -889,7 +889,7 @@ fun RikoNavGraph(
                 onDismissRequest = { showSleepSheet = false },
                 sheetState = sleepSheetState,
                 containerColor = Color.Transparent,
-                contentColor = TextPrimary,
+                contentColor = RikoTextPrimary,
                 dragHandle = null,
                 shape = sheetTopShape
             ) {

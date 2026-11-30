@@ -20,6 +20,7 @@ import com.rikodev.music.android.core.designsystem.glass.GlassSurface
 import com.rikodev.music.android.core.designsystem.theme.AuroraBase
 import com.rikodev.music.android.core.designsystem.theme.AuroraTop
 import com.rikodev.music.android.core.designsystem.theme.GlassTokens
+import com.rikodev.music.android.core.designsystem.theme.LocalIsLightTheme
 import com.rikodev.music.android.core.designsystem.theme.RikoShapes
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -54,18 +55,22 @@ fun GlassBottomSheetContainer(
         // Solid aurora base under the frost. Without this the sheet is
         // translucent and the Now Playing content behind it bleeds through,
         // making the Equalizer / Song Info sheets unreadable.
+        val isLight = LocalIsLightTheme.current
+        val bgColors = if (isLight) {
+            listOf(Color(0xFFF8F6FF), Color(0xFFECE6FC))
+        } else {
+            listOf(AuroraTop, AuroraBase)
+        }
+        val handleColor = if (isLight) {
+            Color(0xFF4E2BBE).copy(alpha = 0.22f)
+        } else {
+            Color.White.copy(alpha = 0.22f)
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(AuroraTop, AuroraBase)
-                    )
-                )
+                .background(brush = Brush.verticalGradient(colors = bgColors))
         ) {
-            // Hand-drawn drag handle — lives inside the glass panel itself
-            // instead of floating disconnected above it. Light-on-dark so it
-            // reads against the aurora substrate (reference handle style).
             Box(
                 modifier = Modifier
                     .padding(top = 12.dp, bottom = 4.dp)
@@ -73,7 +78,7 @@ fun GlassBottomSheetContainer(
                     .width(44.dp)
                     .height(5.dp)
                     .clip(RikoShape.Pill)
-                    .background(Color.White.copy(alpha = 0.22f))
+                    .background(handleColor)
             )
             content()
         }

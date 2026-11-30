@@ -1,14 +1,10 @@
 package com.rikodev.music.android.presentation.continuum
 
-import android.os.Build
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -17,44 +13,30 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.CloseFullscreen
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.Lyrics
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.RepeatOne
-import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,13 +52,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -86,7 +71,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -97,36 +81,52 @@ import com.rikodev.music.android.core.designsystem.riko.components.rememberAlbum
 import com.rikodev.music.android.core.designsystem.riko.components.rememberRikoHaptic
 import com.rikodev.music.android.core.designsystem.riko.theme.AccentMagenta
 import com.rikodev.music.android.core.designsystem.riko.theme.AccentViolet
-import com.rikodev.music.android.core.designsystem.riko.theme.RikoBlue
-import com.rikodev.music.android.core.designsystem.riko.components.RikoFrostedLayeredMenu
-import com.rikodev.music.android.core.designsystem.riko.components.RikoGlassMenuEntry
-import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextPrimary
-import com.rikodev.music.android.core.designsystem.riko.theme.RikoTextSecondary
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoTypography
-import com.rikodev.music.android.domain.model.RepeatMode
-import com.rikodev.music.android.domain.model.ShuffleMode
-import com.rikodev.music.android.domain.model.Song
-import com.rikodev.music.android.presentation.continuum.LiquidGlassStyle.drawLiquidGlassBody
+import com.rikodev.music.android.core.designsystem.theme.LocalIsLightTheme
 import com.rikodev.music.android.presentation.nowplaying.PlayerViewModel
-import kotlin.math.roundToInt
+import kotlin.math.abs
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 // ─────────────────────────────────────────────────────────────────────────────
-// RIKO LIQUID NEXUS — PURE LIQUID GLASS LIVING DOCK & MORPHING CHAMBER (P12)
+// RIKO MUSIC MINI PLAYER — 02 NEGATIVE SPACE BRIDGE ARCHITECTURE (v17)
 //
-// 1. Compact Living Dock: Album artwork ITSELF is masked/clipped by
-//    [MorphingLiquidArtworkShape] (Pentagon <-> 10-Petal Cookie <-> Pill <->
-//    12-Petal Cookie <-> 8-Point Starburst) with crisp optical glass rim.
-// 2. Tap Expand: Morphing shape smoothly settles into a pure Circle as the
-//    SAME artwork glides Right -> Center and Pure Liquid Glass chamber expands
-//    horizontally around it.
-// 3. Exact Expanded Layout:
-//      [ Left: Name + Artist ]  [ Center: Art + Play/Pause ]  [ Right: Controls ]
-//      [ Lower Integrated Portion: Bulletproof Scrubbing Liquid Timeline ]
-// 4. Scrubbing: Immediate awaitEachGesture capture, smooth background blur
-//    (CONTINUUM navbar & Liquid Nexus stay sharp), floating Pure Liquid Glass
-//    time bubble (e.g., 2:05 / 3:20) attached via elastic liquid meniscus.
+// 1. Default / Collapsed State:
+//    - Floating Album Art only, preserving existing smooth shape-morphing
+//      animation [MorphingLiquidArtworkShape] during playback.
+//    - Small subtle Expand Button beside the Album Art.
+//    - Floating position, appearance & playback functionality preserved.
+//
+// 2. Expanded State (02 — Negative Space Bridge):
+//    - Sculpted Lavender / Purple / Soft Pink translucent glass ribbon with
+//      a concave central negative-space cradle framing the horizontal-center
+//      circular Album Art, connected smoothly underneath.
+//    - Left Glass Panel: Song Title, Artist Name, subtle bottom progress bar.
+//    - Center Overlapping Circle: Same shared [RikoArtwork] instance with
+//      double luminous glass halo ring (zero reload / zero blink).
+//    - Right Glass Panel: Previous, Play/Pause, Next controls + interactive
+//      Playback Timeline with glowing white thumb + discreet Collapse button.
+//
+// 3. Interruptible 3-Phase Choreography (60 FPS GPU graphicsLayer driven):
+//    - Phase 1 (Album Art): 680ms CubicBezierEasing(0.32f, 0f, 0.67f, 0f)
+//      [CUBIC IN] moving Right -> Horizontal Center while morphing to Circle.
+//    - Phase 2 (Glass Ribbon): 800ms coordinated opacity 0%->100% & scale
+//      0.92->1.0 anchored to exact horizontal center (0.5f, 0.5f).
+//    - Phase 3 (Content Reveal): 280ms subtle staggered opacity 0%->100%
+//      after ribbon emerges, zero extra decorative bounce.
+//    - Collapse: Exact reverse (Content -> Ribbon -> Album Art -> Expand Btn).
 // ─────────────────────────────────────────────────────────────────────────────
 
+private val NegativeSpaceCubicIn = CubicBezierEasing(0.32f, 0f, 0.67f, 0f)
+
+private const val ART_EXPAND_MS = 680
+private const val ART_COLLAPSE_MS = 660
+private const val RIBBON_EXPAND_MS = 800
+private const val RIBBON_COLLAPSE_MS = 620
+private const val CONTENT_EXPAND_MS = 280
+private const val CONTENT_COLLAPSE_MS = 240
+
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun LiquidNexusOverlay(
     nexusState: LiquidNexusState,
@@ -149,25 +149,14 @@ fun LiquidNexusOverlay(
     val isPlaying by playerViewModel.isPlaying.collectAsStateWithLifecycle()
     val playbackPosMs by playerViewModel.playbackPosition.collectAsStateWithLifecycle()
     val durationMs by playerViewModel.duration.collectAsStateWithLifecycle()
-    val shuffleMode by playerViewModel.shuffleMode.collectAsStateWithLifecycle()
-    val repeatMode by playerViewModel.repeatMode.collectAsStateWithLifecycle()
-    val isFavorite by playerViewModel.isCurrentSongFavorite.collectAsStateWithLifecycle()
     val audioState by playerViewModel.audioState.collectAsStateWithLifecycle()
-    val dynamicColors by playerViewModel.dynamicColors.collectAsStateWithLifecycle()
 
     val song = currentSong ?: return
     if (nexusState.mode == LiquidNexusMode.FullPlayer) return
 
+    val isLight = LocalIsLightTheme.current
     val haptic = rememberRikoHaptic()
     val density = LocalDensity.current
-
-    // Sanitized luminous glass accents — never lets brown/muddy art dirty the glass
-    val primaryAccent: Color = if (renderProfile.useDynamicArtworkColors) {
-        LiquidGlassStyle.sanitizeGlassAccent(dynamicColors.vibrant, AccentViolet)
-    } else AccentViolet
-    val secondaryAccent: Color = if (renderProfile.useDynamicArtworkColors) {
-        LiquidGlassStyle.sanitizeGlassAccent(dynamicColors.lightVibrant, AccentMagenta)
-    } else RikoBlue
 
     val targetExpand = when (nexusState.mode) {
         LiquidNexusMode.Compact,
@@ -178,26 +167,122 @@ fun LiquidNexusOverlay(
         LiquidNexusMode.ModeSelection,
         LiquidNexusMode.FullPlayer -> 1f
     }
-    val expandAnim = remember { Animatable(targetExpand) }
 
+    // Independent GPU-driven phase animatables (read strictly inside graphicsLayer / Canvas)
+    val artProgress = remember { Animatable(targetExpand) }
+    val ribbonProgress = remember { Animatable(targetExpand) }
+    val contentProgress = remember { Animatable(targetExpand) }
+
+    // Interruptible 3-phase choreography: rapid taps cleanly cancel & reverse from exact live value
     LaunchedEffect(targetExpand, renderProfile.reduceMotion) {
         if (renderProfile.reduceMotion) {
-            expandAnim.snapTo(targetExpand)
+            artProgress.snapTo(targetExpand)
+            ribbonProgress.snapTo(targetExpand)
+            contentProgress.snapTo(targetExpand)
+        } else if (targetExpand >= 0.5f) {
+            // ── EXPAND CHOREOGRAPHY ──
+            val artDist = abs(1f - artProgress.value).coerceIn(0.15f, 1f)
+            val ribbonDist = abs(1f - ribbonProgress.value).coerceIn(0.15f, 1f)
+            val contentDist = abs(1f - contentProgress.value).coerceIn(0.15f, 1f)
+
+            val artDur = (ART_EXPAND_MS * artDist).toInt().coerceAtLeast(120)
+            val ribbonDur = (RIBBON_EXPAND_MS * ribbonDist).toInt().coerceAtLeast(140)
+            val ribbonDelay = if (artProgress.value < 0.25f) 55 else 0
+            val contentDur = (CONTENT_EXPAND_MS * contentDist).toInt().coerceAtLeast(100)
+            val contentDelay = if (ribbonProgress.value < 0.7f) {
+                (ribbonDelay + (ribbonDur * 0.68f).toInt()).coerceAtMost(580)
+            } else 0
+
+            coroutineScope {
+                // Phase 1: Album Art movement — CUBIC IN (0.32, 0, 0.67, 0)
+                launch {
+                    artProgress.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(
+                            durationMillis = artDur,
+                            easing = NegativeSpaceCubicIn
+                        )
+                    )
+                }
+                // Phase 2: Glass Ribbon entrance — Opacity 0%->100%, Scale 0.92->1.0
+                launch {
+                    ribbonProgress.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(
+                            durationMillis = ribbonDur,
+                            delayMillis = ribbonDelay,
+                            easing = FastOutSlowInEasing
+                        )
+                    )
+                }
+                // Phase 3: Content fade-in — subtle staggered 0%->100% opacity
+                launch {
+                    contentProgress.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(
+                            durationMillis = contentDur,
+                            delayMillis = contentDelay,
+                            easing = FastOutSlowInEasing
+                        )
+                    )
+                }
+            }
         } else {
-            expandAnim.animateTo(
-                targetValue = targetExpand,
-                animationSpec = spring(
-                    dampingRatio = 0.76f,
-                    stiffness = 260f
-                )
-            )
+            // ── EXACT REVERSE COLLAPSE CHOREOGRAPHY ──
+            val contentDist = abs(contentProgress.value).coerceIn(0.15f, 1f)
+            val ribbonDist = abs(ribbonProgress.value).coerceIn(0.15f, 1f)
+            val artDist = abs(artProgress.value).coerceIn(0.15f, 1f)
+
+            val contentDur = (CONTENT_COLLAPSE_MS * contentDist).toInt().coerceAtLeast(80)
+            val ribbonDur = (RIBBON_COLLAPSE_MS * ribbonDist).toInt().coerceAtLeast(120)
+            val ribbonDelay = if (contentProgress.value > 0.2f) 110 else 0
+            val artDur = (ART_COLLAPSE_MS * artDist).toInt().coerceAtLeast(120)
+            val artDelay = if (ribbonProgress.value > 0.25f) 160 else 0
+
+            coroutineScope {
+                // Step 1: Content fades out first (100% -> 0%)
+                launch {
+                    contentProgress.animateTo(
+                        targetValue = 0f,
+                        animationSpec = tween(
+                            durationMillis = contentDur,
+                            easing = FastOutSlowInEasing
+                        )
+                    )
+                }
+                // Step 2: Glass Ribbon fades 100%->0% & scales 1.0->0.92
+                launch {
+                    ribbonProgress.animateTo(
+                        targetValue = 0f,
+                        animationSpec = tween(
+                            durationMillis = ribbonDur,
+                            delayMillis = ribbonDelay,
+                            easing = FastOutSlowInEasing
+                        )
+                    )
+                }
+                // Step 3: Album Art glides back to floating position & morphs back
+                launch {
+                    artProgress.animateTo(
+                        targetValue = 0f,
+                        animationSpec = tween(
+                            durationMillis = artDur,
+                            delayMillis = artDelay,
+                            easing = NegativeSpaceCubicIn
+                        )
+                    )
+                }
+            }
         }
-        val settledMode = if (targetExpand >= 0.5f) LiquidNexusMode.Expanded else LiquidNexusMode.Compact
+        val settledMode = if (targetExpand >= 0.5f) {
+            LiquidNexusMode.Expanded
+        } else {
+            LiquidNexusMode.Compact
+        }
         onEvent(LiquidNexusEvent.AnimationSettled(settledMode))
     }
 
-    // ── Continuous Expressive Shape Morphing + MDNA Reactivity Loop ──
-    var phaseRad by remember { mutableFloatStateOf(0f) }
+    // ── Continuous Floating Shape Morphing Loop (Active when Collapsed / Returning) ──
     var morphCycle by remember { mutableFloatStateOf(0f) }
     var morphRotation by remember { mutableFloatStateOf(0f) }
     var motionFrame by remember { mutableStateOf(DockMotionFrame()) }
@@ -219,28 +304,15 @@ fun LiquidNexusOverlay(
                 )
                 motionFrame = MdnaDockMotionBridge.smoothStep(motionFrame, target, dt)
 
-                val pVal = expandAnim.value
-                // Advance expressive artwork shape morph ONLY while compact/idle (stops cleanly when expanded)
-                if (pVal < 0.85f) {
+                if (artProgress.value < 0.92f) {
                     val playFactor = if (isPlaying) 1f else 0.16f
                     val speedBoost = 1.25f + motionFrame.energy * 0.80f + motionFrame.bassPulse * 0.35f
                     morphCycle = (morphCycle + dt * speedBoost * playFactor) % 500f
                     morphRotation = (morphRotation + dt * 0.72f * playFactor) % (Math.PI.toFloat() * 200f)
                 }
-                val idleFactor = (1f - pVal * 0.55f).coerceIn(0.30f, 1f)
-                phaseRad = (phaseRad + dt * motionFrame.phaseSpeed * idleFactor) % (Math.PI.toFloat() * 200f)
             }
         }
     }
-
-    val agslShader = remember(renderProfile.useAgslShaders) {
-        if (renderProfile.useAgslShaders && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            LiquidNexusShaders.createChamberShaderOrNull()
-        } else null
-    }
-    val chamberPath = remember { Path() }
-    val artworkRimPath = remember { Path() }
-    val neckPath = remember { Path() }
 
     val artworkModel = rememberAlbumArtworkModel(
         albumId = song.albumId,
@@ -260,6 +332,15 @@ fun LiquidNexusOverlay(
         playbackPosMs.coerceAtLeast(0L)
     }
 
+    val scrubBubbleAlpha by animateFloatAsState(
+        targetValue = if (nexusState.mode == LiquidNexusMode.Scrubbing) 1f else 0f,
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        label = "scrub_bubble_alpha"
+    )
+
+    // Pre-allocated reusable Path for zero-GC 60 FPS ribbon rendering
+    val bridgePath = remember { Path() }
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
@@ -267,403 +348,481 @@ fun LiquidNexusOverlay(
             .padding(bottom = 112.dp)
     ) {
         val containerWidthPx = with(density) { maxWidth.toPx() }
-        val p = expandAnim.value.coerceIn(0f, 1f)
+        val stageHeightDp = 96.dp
+        val stageHeightPx = with(density) { stageHeightDp.toPx() }
+        val ribbonHeightDp = 82.dp
+        val artBaseSizeDp = 74.dp
+        val artBaseSizePx = with(density) { artBaseSizeDp.toPx() }
+        val horizontalMarginDp = 14.dp
+        val horizontalMarginPx = with(density) { horizontalMarginDp.toPx() }
 
-        // Sleek sculpted geometry:
-        // Compact: 68dp expressive masked artwork floating right above right side of navbar
-        // Expanded: 114dp pure optical liquid glass horizontal chamber
-        val compactSizeDp = 76.dp
-        val expandedHeightDp = 118.dp
-        val chamberHeightDp = compactSizeDp + (expandedHeightDp - compactSizeDp) * p
-        val horizontalMarginPx = with(density) { 12.dp.toPx() }
+        // Exact collapsed floating center (preserved from existing Mini Player)
         val compactRightCenterPx = containerWidthPx - with(density) { 50.dp.toPx() }
+        // Exact expanded horizontal center
         val expandedCenterPx = containerWidthPx * 0.5f
 
-        // Single shared artwork X coordinate: smoothly travels Right -> Center
-        val artTravelP = ((p - 0.08f) / 0.54f).coerceIn(0f, 1f)
-        val artCenterX = compactRightCenterPx + (expandedCenterPx - compactRightCenterPx) * artTravelP
+        val isExpandedInteractive = targetExpand >= 0.5f
 
-        // Chamber horizontal bounds emerge smoothly out of the artwork
-        val compactHalfW = with(density) { 34.dp.toPx() }
-        val chamberLeft = (artCenterX - compactHalfW) * (1f - p) + horizontalMarginPx * p
-        val chamberRight = (artCenterX + compactHalfW) * (1f - p) + (containerWidthPx - horizontalMarginPx) * p
-
-        val contentReveal = ((p - 0.44f) / 0.44f).coerceIn(0f, 1f)
-        val compactBadgeAlpha = (1f - p * 3.4f).coerceIn(0f, 1f)
-        // Morph intensity: 1.0 in Compact idle (expressive shapes), 0.0 once Expanded (crisp circle)
-        val artworkMorphIntensity = if (renderProfile.reduceMotion) 0f else (1f - p * 2.2f).coerceIn(0f, 1f)
-
-        // ── Floating Pure Liquid Glass Smart Mode Cluster (Shuffle / Repeat / Queue) ──
-        AnimatedVisibility(
-            visible = nexusState.mode == LiquidNexusMode.ModeSelection && p > 0.85f,
-            enter = fadeIn() + scaleIn(initialScale = 0.88f),
-            exit = fadeOut() + scaleOut(targetScale = 0.88f),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = expandedHeightDp + 18.dp)
-        ) {
-            LiquidModeCluster(
-                shuffleMode = shuffleMode,
-                repeatMode = repeatMode,
-                primaryAccent = primaryAccent,
-                onToggleShuffle = {
-                    haptic.fire(RikoHapticEvent.CONFIRMATION)
-                    playerViewModel.toggleShuffle()
-                },
-                onCycleRepeat = {
-                    haptic.fire(RikoHapticEvent.CONFIRMATION)
-                    playerViewModel.cycleRepeatMode()
-                },
-                onOpenQueue = {
-                    haptic.fire(RikoHapticEvent.CONFIRMATION)
-                    onEvent(LiquidNexusEvent.ModeSelectionDismissed)
-                    onOpenQueue()
-                }
-            )
-        }
-
-        // ── Floating Pure Liquid Glass Time Bubble + Elastic Meniscus during Scrubbing ──
-        val bubbleProgress by animateFloatAsState(
-            targetValue = if (nexusState.mode == LiquidNexusMode.Scrubbing) 1f else 0f,
-            animationSpec = spring(dampingRatio = 0.72f, stiffness = 360f),
-            label = "scrubBubbleAnim"
-        )
-        if (bubbleProgress > 0.02f) {
-            val timelineLeftPx = horizontalMarginPx + with(density) { 54.dp.toPx() }
-            val timelineRightPx = containerWidthPx - horizontalMarginPx - with(density) { 54.dp.toPx() }
-            val timelineSpan = (timelineRightPx - timelineLeftPx).coerceAtLeast(1f)
-            val thumbX = timelineLeftPx + timelineSpan * displayFraction
-            val bubbleHalfW = with(density) { 64.dp.toPx() }
-            val clampedBubbleCenterX = thumbX.coerceIn(
-                horizontalMarginPx + bubbleHalfW,
-                (containerWidthPx - horizontalMarginPx - bubbleHalfW).coerceAtLeast(horizontalMarginPx + bubbleHalfW)
-            )
+        // ── Floating Scrub Time Pill (only while actively scrubbing timeline) ──
+        if (scrubBubbleAlpha > 0.01f) {
             val timeLabel = "${formatNexusTime(displayPosMs)} / ${formatNexusTime(safeDuration)}"
-
             Box(
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .height(expandedHeightDp + 72.dp)
-                    .graphicsLayer { alpha = bubbleProgress }
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = stageHeightDp + 12.dp)
+                    .graphicsLayer {
+                        alpha = scrubBubbleAlpha
+                        scaleX = 0.92f + 0.08f * scrubBubbleAlpha
+                        scaleY = 0.92f + 0.08f * scrubBubbleAlpha
+                    }
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            if (isLight) {
+                                listOf(
+                                    Color(0xEEEDE4FF),
+                                    Color(0xEEF5E6FF)
+                                )
+                            } else {
+                                listOf(
+                                    Color(0xDD2E1B5E),
+                                    Color(0xDD44247E)
+                                )
+                            }
+                        )
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = if (isLight) Color(0x667C3AED) else Color(0x66E4D5FF),
+                        shape = RoundedCornerShape(18.dp)
+                    )
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val bubbleBottomY = with(density) { 46.dp.toPx() }
-                    val chamberTopRimY = size.height - with(density) { (expandedHeightDp + 6.dp).toPx() }
-                    LiquidDockGeometry.buildScrubNeckPath(
-                        outPath = neckPath,
-                        anchorX = clampedBubbleCenterX,
-                        bubbleBottomY = bubbleBottomY,
-                        chamberTopRimY = chamberTopRimY,
-                        neckWidthPx = 22.dp.toPx() * bubbleProgress
-                    )
-                    drawPath(
-                        path = neckPath,
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.45f),
-                                primaryAccent.copy(alpha = 0.58f),
-                                secondaryAccent.copy(alpha = 0.40f)
-                            ),
-                            startY = bubbleBottomY,
-                            endY = chamberTopRimY
-                        )
-                    )
-                }
-
-                // Pure Liquid Glass floating time pill (e.g., 2:05 / 3:20)
-                Box(
-                    modifier = Modifier
-                        .offset {
-                            IntOffset(
-                                x = (clampedBubbleCenterX - bubbleHalfW).roundToInt(),
-                                y = with(density) { 6.dp.roundToPx() }
-                            )
-                        }
-                        .width(128.dp)
-                        .height(40.dp)
-                        .graphicsLayer {
-                            scaleX = 0.86f + 0.14f * bubbleProgress
-                            scaleY = 0.86f + 0.14f * bubbleProgress
-                        }
-                        .clip(CircleShape)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color(0xD8221F3B),
-                                    Color(0xE80E0C1D)
-                                )
-                            )
-                        )
-                        .border(
-                            width = 1.25.dp,
-                            brush = Brush.verticalGradient(
-                                listOf(
-                                    Color.White.copy(alpha = 0.82f),
-                                    primaryAccent.copy(alpha = 0.50f)
-                                )
-                            ),
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = timeLabel,
-                        style = RikoTypography.Label.copy(
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = Color.White,
-                        maxLines = 1
-                    )
-                }
+                Text(
+                    text = timeLabel,
+                    style = RikoTypography.LabelMedium.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp
+                    ),
+                    color = if (isLight) Color(0xFF1F1240) else Color(0xFFF6F1FF)
+                )
             }
         }
 
-        // ── Main Morphing Pure Liquid Glass Chamber Container ──
+        // ── Main Negative Space Bridge Stage (fixed height -> zero layout thrashing) ──
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(chamberHeightDp + 16.dp)
-
-                .drawWithCache {
-                    onDrawBehind {
-                        // Draw expanding Liquid Glass chamber ONLY once morph begins (p > 0.03f);
-                        // in pure Compact idle (p <= 0.03f) the masked morphing album art itself floats cleanly!
-                        if (p > 0.03f) {
-                            val topY = 8.dp.toPx()
-                            val bottomY = size.height - 6.dp.toPx()
-                            val centerY = (topY + bottomY) * 0.5f
-
-                            LiquidDockGeometry.buildContinuousNexusPath(
-                                outPath = chamberPath,
-                                left = chamberLeft,
-                                top = topY,
-                                right = chamberRight,
-                                bottom = bottomY,
-                                expandProgress = p,
-                                organicMode = renderProfile.useOrganicBezier,
-                                phaseRad = phaseRad,
-                                energy = motionFrame.energy,
-                                bassPulse = motionFrame.bassPulse,
-                                scrubFraction = nexusState.scrubFraction
-                            )
-
-                            val shaderBrush = if (
-                                agslShader != null &&
-                                renderProfile.useAgslShaders &&
-                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                            ) {
-                                LiquidNexusShaders.updateAndBuildBrush(
-                                    shader = agslShader,
-                                    width = size.width,
-                                    height = size.height,
-                                    timeSec = phaseRad,
-                                    focalFractionX = (artCenterX / size.width.coerceAtLeast(1f)),
-                                    energy = motionFrame.energy,
-                                    primary = primaryAccent,
-                                    secondary = secondaryAccent,
-                                    base = Color(0xAA0C0A1A)
-                                )
-                            } else null
-
-                            drawLiquidGlassBody(
-                                path = chamberPath,
-                                focalX = artCenterX,
-                                focalY = centerY,
-                                primaryAccent = primaryAccent,
-                                secondaryAccent = secondaryAccent,
-                                energy = motionFrame.energy,
-                                renderProfile = renderProfile,
-                                shaderBrush = shaderBrush
-                            )
-                        }
-                    }
-                }
+                .height(stageHeightDp)
         ) {
-            // ── EXPANDED CONTENT: Left (Name + Artist) | Center Artwork Gap | Right (Controls) + Integrated Timeline ──
-            if (contentReveal > 0.02f) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(start = 20.dp, end = 18.dp, top = 14.dp, bottom = 8.dp)
-                        .graphicsLayer {
-                            alpha = contentReveal
-                        },
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(60.dp)
-                            .pointerInput(Unit) {
-                                var cumulativeDragY = 0f
+            // ── LAYER 1: NEGATIVE SPACE BRIDGE GLASS RIBBON (Phase 2: Opacity 0->1, Scale 0.92->1.0) ──
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val rp = ribbonProgress.value.coerceIn(0f, 1f)
+                        alpha = rp
+                        val s = 0.92f + 0.08f * rp
+                        scaleX = s
+                        scaleY = s
+                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                    }
+                    .then(
+                        if (isExpandedInteractive) {
+                            Modifier.pointerInput(Unit) {
+                                var dragAccum = 0f
                                 detectVerticalDragGestures(
-                                    onDragStart = { cumulativeDragY = 0f },
-                                    onVerticalDrag = { _, dragAmount -> cumulativeDragY += dragAmount },
-                                    onDragEnd = {
-                                        when {
-                                            cumulativeDragY < -48f -> {
-                                                onEvent(LiquidNexusEvent.FullPlayerRequested)
-                                                onOpenFullPlayer()
-                                            }
-                                            cumulativeDragY > 48f -> {
-                                                onEvent(LiquidNexusEvent.CollapseRequested)
-                                            }
+                                    onDragStart = { dragAccum = 0f },
+                                    onVerticalDrag = { _, dragAmount ->
+                                        dragAccum += dragAmount
+                                        if (dragAccum > 42f) {
+                                            dragAccum = 0f
+                                            haptic.trigger(RikoHapticEvent.SubtleClick)
+                                            onEvent(LiquidNexusEvent.CollapseRequested)
                                         }
                                     }
                                 )
-                            },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // LEFT: Song Name + Artist Name emerging from center liquid body
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 6.dp)
-                                .graphicsLayer {
-                                    translationX = (1f - contentReveal) * 28f
-                                }
-                                .clickable(role = Role.Button) {
-                                    onEvent(LiquidNexusEvent.FullPlayerRequested)
-                                    onOpenFullPlayer()
-                                },
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = song.title.ifBlank { "Unknown Title" },
-                                style = RikoTypography.Body.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp
-                                ),
-                                color = Color.White,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
-                            )
-                            Spacer(Modifier.height(1.dp))
-                            Text(
-                                text = song.artist.ifBlank { "Unknown Artist" },
-                                style = RikoTypography.Caption.copy(fontSize = 12.sp),
-                                color = Color.White.copy(alpha = 0.72f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                            }
+                        } else Modifier
+                    )
+            ) {
+                // Sculpted Lavender / Purple / Soft Pink Translucent Negative Space Bridge Canvas
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .drawWithCache {
+                            val ribbonTop = (size.height - ribbonHeightDp.toPx()) * 0.5f
+                            val ribbonBottom = ribbonTop + ribbonHeightDp.toPx()
+                            val cx = size.width * 0.5f
+                            val cy = size.height * 0.5f
+                            val artR = artBaseSizePx * 0.5f + 2.dp.toPx()
+                            val cutoutR = artR + 5.dp.toPx()
+                            val outerR = 30.dp.toPx().coerceAtMost((ribbonBottom - ribbonTop) * 0.44f)
+                            val shoulderSpan = 22.dp.toPx()
+                            val bottomDip = 5.5.dp.toPx()
 
-                        // CENTER SLOT: exact reserve for the single shared Album Art + Play/Pause
-                        Spacer(Modifier.width(68.dp))
-
-                        // RIGHT: Playback Controls + Smart Mode Selector + Contextual Menu
-                        Row(
-                            modifier = Modifier
-                                .weight(1.06f)
-                                .padding(start = 2.dp)
-                                .graphicsLayer {
-                                    translationX = -(1f - contentReveal) * 28f
-                                },
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            NexusControlIcon(
-                                icon = Icons.Rounded.SkipPrevious,
-                                contentDesc = "Previous track",
-                                onClick = {
-                                    haptic.fire(RikoHapticEvent.CONFIRMATION)
-                                    playerViewModel.skipToPrevious()
-                                }
-                            )
-                            NexusControlIcon(
-                                icon = Icons.Rounded.SkipNext,
-                                contentDesc = "Next track",
-                                onClick = {
-                                    haptic.fire(RikoHapticEvent.CONFIRMATION)
-                                    playerViewModel.skipToNext()
-                                }
-                            )
-                            NexusControlIcon(
-                                icon = when {
-                                    repeatMode == RepeatMode.REPEAT_ONE -> Icons.Rounded.RepeatOne
-                                    shuffleMode == ShuffleMode.ON -> Icons.Rounded.Shuffle
-                                    else -> Icons.Rounded.Tune
-                                },
-                                contentDesc = "Playback modes",
-                                tint = if (
-                                    nexusState.mode == LiquidNexusMode.ModeSelection ||
-                                    shuffleMode == ShuffleMode.ON ||
-                                    repeatMode != RepeatMode.OFF
-                                ) primaryAccent else Color.White,
-                                onClick = {
-                                    haptic.fire(RikoHapticEvent.CONFIRMATION)
-                                    onEvent(LiquidNexusEvent.ModeSelectionToggled)
-                                }
-                            )
-
-                            Box {
-                                NexusControlIcon(
-                                    icon = Icons.Rounded.MoreVert,
-                                    contentDesc = "More playback & section actions",
-                                    onClick = { onEvent(LiquidNexusEvent.SecondaryMenuToggled) }
+                            val fillBrush = if (isLight) {
+                                Brush.horizontalGradient(
+                                    colorStops = arrayOf(
+                                        0.00f to Color(0xD8D7C8FF),
+                                        0.34f to Color(0xD0C3AEFF),
+                                        0.50f to Color(0xC8D8B8FA),
+                                        0.68f to Color(0xD2A98DF7),
+                                        1.00f to Color(0xD89E7AEF)
+                                    ),
+                                    startX = horizontalMarginPx,
+                                    endX = size.width - horizontalMarginPx
                                 )
-                                LiquidSecondaryContextMenu(
-                                    expanded = nexusState.secondaryMenuOpen,
-                                    activeSection = activeSection,
-                                    song = song,
-                                    isFavorite = isFavorite,
-                                    onDismiss = { onEvent(LiquidNexusEvent.SecondaryMenuDismissed) },
-                                    onToggleFavorite = { playerViewModel.toggleFavoriteCurrentSong() },
-                                    onOpenAddToPlaylist = onOpenAddToPlaylist,
-                                    onOpenSongInfo = onOpenSongInfo,
-                                    onOpenLyrics = onOpenLyrics,
-                                    onOpenQueue = onOpenQueue,
-                                    onOpenEqualizer = onOpenEqualizer,
-                                    onOpenSearch = onOpenSearch,
-                                    onOpenAlbum = onOpenAlbum,
-                                    onOpenPlaylistsSection = onOpenPlaylistsSection,
-                                    onOpenFullPlayer = {
+                            } else {
+                                Brush.horizontalGradient(
+                                    colorStops = arrayOf(
+                                        0.00f to Color(0xCCB7A2FF),
+                                        0.34f to Color(0xC49F85F8),
+                                        0.50f to Color(0xB8916CE8),
+                                        0.68f to Color(0xC4653EBC),
+                                        1.00f to Color(0xCC5630A8)
+                                    ),
+                                    startX = horizontalMarginPx,
+                                    endX = size.width - horizontalMarginPx
+                                )
+                            }
+
+                            val softPinkGlowBrush = Brush.radialGradient(
+                                colors = if (isLight) {
+                                    listOf(
+                                        Color(0x55F6B8EA),
+                                        Color(0x22C4A2FF),
+                                        Color.Transparent
+                                    )
+                                } else {
+                                    listOf(
+                                        Color(0x52F0A8E8),
+                                        Color(0x289B72F8),
+                                        Color.Transparent
+                                    )
+                                },
+                                center = Offset(cx, cy + cutoutR * 0.25f),
+                                radius = size.width * 0.46f
+                            )
+
+                            val topSpecularBrush = Brush.verticalGradient(
+                                colors = if (isLight) {
+                                    listOf(
+                                        Color(0x80FFFFFF),
+                                        Color(0x22FFFFFF),
+                                        Color.Transparent
+                                    )
+                                } else {
+                                    listOf(
+                                        Color(0x52FFFFFF),
+                                        Color(0x16F2D6FF),
+                                        Color.Transparent
+                                    )
+                                },
+                                startY = ribbonTop,
+                                endY = ribbonTop + (ribbonBottom - ribbonTop) * 0.46f
+                            )
+
+                            val borderBrush = Brush.linearGradient(
+                                colors = if (isLight) {
+                                    listOf(
+                                        Color(0xCCFFFFFF),
+                                        Color(0x99E9D5FF),
+                                        Color(0xB8F5C4EE),
+                                        Color(0xAAFFFFFF)
+                                    )
+                                } else {
+                                    listOf(
+                                        Color(0xAAFFFFFF),
+                                        Color(0x78E5D0FF),
+                                        Color(0x90F4BAE8),
+                                        Color(0x90DFCCFF)
+                                    )
+                                },
+                                start = Offset(horizontalMarginPx, ribbonTop),
+                                end = Offset(size.width - horizontalMarginPx, ribbonBottom)
+                            )
+
+                            val rimStroke = Stroke(
+                                width = 1.35.dp.toPx(),
+                                cap = StrokeCap.Round,
+                                join = StrokeJoin.Round
+                            )
+
+                            buildNegativeSpaceBridgePath(
+                                path = bridgePath,
+                                left = horizontalMarginPx,
+                                right = size.width - horizontalMarginPx,
+                                top = ribbonTop,
+                                bottom = ribbonBottom,
+                                cx = cx,
+                                cy = cy,
+                                outerR = outerR,
+                                cutoutR = cutoutR,
+                                shoulderSpan = shoulderSpan,
+                                bottomDip = bottomDip
+                            )
+
+                            onDrawBehind {
+                                if (ribbonProgress.value <= 0.005f) return@onDrawBehind
+
+                                // Soft ambient violet-pink drop halo behind the bridge
+                                drawPath(
+                                    path = bridgePath,
+                                    color = if (isLight) {
+                                        Color(0x246C3FE0)
+                                    } else {
+                                        Color(0x3D1E0B4A)
+                                    },
+                                    style = Stroke(width = 7.dp.toPx(), join = StrokeJoin.Round)
+                                )
+
+                                // Primary translucent lavender -> royal purple glass body
+                                drawPath(path = bridgePath, brush = fillBrush)
+                                // Soft pink & lavender inner silk luminescence
+                                drawPath(path = bridgePath, brush = softPinkGlowBrush)
+                                // Upper optical glass specular sheen
+                                drawPath(path = bridgePath, brush = topSpecularBrush)
+                                // Crisp continuous frosted glass rim tracing the entire bridge
+                                drawPath(path = bridgePath, brush = borderBrush, style = rimStroke)
+                            }
+                        }
+                )
+
+                // ── LAYER 2: EXPANDED CONTENT (Phase 3: Clean Staggered Opacity 0% -> 100%) ──
+                val primaryTextColor = if (isLight) Color(0xFF1A0F38) else Color(0xFF180D36)
+                val secondaryTextColor = if (isLight) Color(0xFF3E2970) else Color(0xFF342264)
+                val controlIconColor = if (isLight) Color(0xFF211247) else Color(0xFFFBF8FF)
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = horizontalMarginDp + 16.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // ── LEFT GLASS PANEL: Song Title + Artist Name + Ambient Progress Bar ──
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .padding(end = 10.dp, top = 8.dp, bottom = 8.dp)
+                            .then(
+                                if (isExpandedInteractive) {
+                                    Modifier.clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        role = Role.Button
+                                    ) {
+                                        haptic.trigger(RikoHapticEvent.SubtleClick)
                                         onEvent(LiquidNexusEvent.FullPlayerRequested)
                                         onOpenFullPlayer()
-                                    },
-                                    onCollapse = { onEvent(LiquidNexusEvent.CollapseRequested) }
+                                    }
+                                } else Modifier
+                            ),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = song.title,
+                            style = RikoTypography.TitleSmall.copy(
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-0.2).sp
+                            ),
+                            color = primaryTextColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .graphicsLayer {
+                                    alpha = staggerOpacity(contentProgress.value, 0.00f, 0.72f)
+                                }
+                                .basicMarquee(iterations = Int.MAX_VALUE)
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = song.artist,
+                            style = RikoTypography.BodySmall.copy(
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = secondaryTextColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .graphicsLayer {
+                                    alpha = staggerOpacity(contentProgress.value, 0.12f, 0.82f)
+                                }
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        // Subtle decorative progress accent bar matching Negative Space Bridge design
+                        Canvas(
+                            modifier = Modifier
+                                .fillMaxWidth(0.92f)
+                                .height(4.dp)
+                                .graphicsLayer {
+                                    alpha = staggerOpacity(contentProgress.value, 0.22f, 0.90f)
+                                }
+                        ) {
+                            val clamped = displayFraction.coerceIn(0f, 1f)
+                            val radius = CornerRadius(size.height * 0.5f, size.height * 0.5f)
+                            drawRoundRect(
+                                color = if (isLight) Color(0x36422684) else Color(0x3828145C),
+                                cornerRadius = radius
+                            )
+                            val fillW = (size.width * clamped).coerceAtLeast(size.height)
+                            if (clamped > 0.002f) {
+                                drawRoundRect(
+                                    brush = Brush.horizontalGradient(
+                                        listOf(
+                                            Color(0xFF7C3AED),
+                                            Color(0xFFA855F7),
+                                            Color(0xFFF0ABFC)
+                                        )
+                                    ),
+                                    size = Size(fillW, size.height),
+                                    cornerRadius = radius
                                 )
                             }
                         }
                     }
 
-                    // LOWER INTEGRATED PORTION: Bulletproof Liquid Timeline + Collapse affordance
-                    LiquidIntegratedTimeline(
-                        progress = displayFraction,
-                        elapsedMs = displayPosMs,
-                        durationMs = safeDuration,
-                        isScrubbing = nexusState.mode == LiquidNexusMode.Scrubbing,
-                        primaryAccent = primaryAccent,
-                        secondaryAccent = secondaryAccent,
-                        onScrubStart = { fraction ->
-                            haptic.fire(RikoHapticEvent.CONFIRMATION)
-                            onEvent(LiquidNexusEvent.ScrubStarted(fraction, safeDuration))
-                        },
-                        onScrubChange = { fraction ->
-                            onEvent(LiquidNexusEvent.ScrubPositionChanged(fraction))
-                        },
-                        onScrubEnd = {
-                            haptic.fire(RikoHapticEvent.CONFIRMATION)
-                            onEvent(LiquidNexusEvent.ScrubCommitted)
-                        },
-                        onScrubCancel = {
-                            onEvent(LiquidNexusEvent.ScrubCanceled)
-                        },
-                        onCollapseClick = { onEvent(LiquidNexusEvent.CollapseRequested) }
-                    )
+                    // Reserved central negative-space bridge gap for the overlapping circular Album Art
+                    Spacer(modifier = Modifier.width(artBaseSizeDp + 18.dp))
+
+                    // ── RIGHT GLASS PANEL: Previous, Play/Pause, Next + Interactive Playback Timeline ──
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .padding(start = 8.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(top = 8.dp, bottom = 6.dp),
+                            verticalArrangement = Arrangement.SpaceBetween,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            // Transport Controls Row: Previous, Play/Pause, Next
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                BridgeTransportIcon(
+                                    icon = Icons.Rounded.SkipPrevious,
+                                    contentDescription = "Previous track",
+                                    tint = controlIconColor,
+                                    iconSize = 23.dp,
+                                    enabled = isExpandedInteractive,
+                                    alphaProvider = { staggerOpacity(contentProgress.value, 0.10f, 0.78f) },
+                                    onClick = {
+                                        haptic.trigger(RikoHapticEvent.SubtleClick)
+                                        playerViewModel.skipToPrevious()
+                                    }
+                                )
+                                BridgeTransportIcon(
+                                    icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                    contentDescription = if (isPlaying) "Pause" else "Play",
+                                    tint = controlIconColor,
+                                    iconSize = 27.dp,
+                                    enabled = isExpandedInteractive,
+                                    alphaProvider = { staggerOpacity(contentProgress.value, 0.18f, 0.86f) },
+                                    onClick = {
+                                        haptic.trigger(RikoHapticEvent.MediumImpact)
+                                        onEvent(LiquidNexusEvent.PlayPauseRequested)
+                                    }
+                                )
+                                BridgeTransportIcon(
+                                    icon = Icons.Rounded.SkipNext,
+                                    contentDescription = "Next track",
+                                    tint = controlIconColor,
+                                    iconSize = 23.dp,
+                                    enabled = isExpandedInteractive,
+                                    alphaProvider = { staggerOpacity(contentProgress.value, 0.26f, 0.94f) },
+                                    onClick = {
+                                        haptic.trigger(RikoHapticEvent.SubtleClick)
+                                        playerViewModel.skipToNext()
+                                    }
+                                )
+                            }
+
+                            // Interactive Playback Timeline in the lower portion of the right panel
+                            BridgeScrubTimeline(
+                                progress = displayFraction,
+                                isScrubbing = nexusState.mode == LiquidNexusMode.Scrubbing,
+                                isLight = isLight,
+                                enabled = isExpandedInteractive,
+                                alphaProvider = { staggerOpacity(contentProgress.value, 0.32f, 1.00f) },
+                                onScrubStart = { fraction ->
+                                    haptic.trigger(RikoHapticEvent.SubtleClick)
+                                    onEvent(LiquidNexusEvent.ScrubStarted(fraction, safeDuration))
+                                },
+                                onScrubChange = { fraction ->
+                                    onEvent(LiquidNexusEvent.ScrubPositionChanged(fraction))
+                                },
+                                onScrubEnd = {
+                                    haptic.trigger(RikoHapticEvent.SubtleClick)
+                                    onEvent(LiquidNexusEvent.ScrubCommitted)
+                                },
+                                onScrubCancel = {
+                                    onEvent(LiquidNexusEvent.ScrubCanceled)
+                                }
+                            )
+                        }
+
+                        // Subtle Collapse Button tucked cleanly at top-right of the right wing
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .graphicsLayer {
+                                    alpha = staggerOpacity(contentProgress.value, 0.35f, 1.00f)
+                                    translationX = 8.dp.toPx()
+                                    translationY = (-2).dp.toPx()
+                                }
+                                .size(26.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isLight) Color(0x40FFFFFF) else Color(0x33FFFFFF)
+                                )
+                                .border(
+                                    width = 0.75.dp,
+                                    color = if (isLight) Color(0x66FFFFFF) else Color(0x4DFFFFFF),
+                                    shape = CircleShape
+                                )
+                                .then(
+                                    if (isExpandedInteractive) {
+                                        Modifier.clickable(role = Role.Button) {
+                                            haptic.trigger(RikoHapticEvent.SubtleClick)
+                                            onEvent(LiquidNexusEvent.CollapseRequested)
+                                        }
+                                    } else Modifier
+                                )
+                                .semantics { contentDescription = "Collapse mini player" },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CloseFullscreen,
+                                contentDescription = null,
+                                tint = controlIconColor.copy(alpha = 0.85f),
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                    }
                 }
             }
 
-            // ── SINGLE SHARED ALBUM ARTWORK — DIRECTLY MASKED BY EXPRESSIVE MORPHING SHAPE ──
-            val artSizeDp = 74.dp - 14.dp * p
-            val artSizePx = with(density) { artSizeDp.toPx() }
-            val artTopDp = 8.dp + 8.dp * p
-
-            val liveMorphShape = MorphingLiquidArtworkShape(
+            // ── LAYER 3: SINGLE SHARED ALBUM ART (Phase 1: CUBIC IN Right -> Horizontal Center) ──
+            val artworkMorphIntensity = if (renderProfile.reduceMotion) {
+                0f
+            } else {
+                (1f - artProgress.value).coerceIn(0f, 1f)
+            }
+            val artworkShape = MorphingLiquidArtworkShape(
                 morphCycle = morphCycle,
                 morphIntensity = artworkMorphIntensity,
                 rotationRad = morphRotation,
@@ -672,103 +831,130 @@ fun LiquidNexusOverlay(
 
             Box(
                 modifier = Modifier
-                    .offset {
-                        IntOffset(
-                            x = (artCenterX - artSizePx * 0.5f).roundToInt(),
-                            y = with(density) { artTopDp.roundToPx() }
-                        )
-                    }
-                    .size(artSizeDp)
-                    .drawWithContent {
-                        drawContent()
-                        // Crisp optical glass rim tracing the EXACT morphing artwork contour
-                        MorphingLiquidArtworkShape.buildMorphingArtworkPath(
-                            outPath = artworkRimPath,
-                            width = size.width,
-                            height = size.height,
-                            morphCycle = morphCycle,
-                            morphIntensity = artworkMorphIntensity,
-                            rotationRad = morphRotation,
-                            energy = motionFrame.energy
-                        )
-                        if (renderProfile.useGlowAndSpecular) {
-                            drawPath(
-                                path = artworkRimPath,
-                                color = primaryAccent.copy(alpha = 0.34f),
-                                style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                            )
-                        }
-                        drawPath(
-                            path = artworkRimPath,
-                            brush = Brush.verticalGradient(
-                                listOf(
-                                    Color.White.copy(alpha = 0.85f),
-                                    primaryAccent.copy(alpha = 0.55f),
-                                    Color.White.copy(alpha = 0.35f)
-                                )
-                            ),
-                            style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                        )
-                    }
+                    .size(artBaseSizeDp + 10.dp)
                     .graphicsLayer {
-                        shape = liveMorphShape
-                        clip = true
-                    }
-                    .clickable(
-                        role = Role.Button,
-                        onClick = {
-                            haptic.fire(RikoHapticEvent.CONFIRMATION)
-                            onEvent(LiquidNexusEvent.PlayPauseRequested)
-                        }
-                    )
-                    .semantics {
-                        contentDescription = if (isPlaying) "Pause ${song.title}" else "Play ${song.title}"
+                        val ap = artProgress.value.coerceIn(0f, 1f)
+                        val currentCenterX = compactRightCenterPx + (expandedCenterPx - compactRightCenterPx) * ap
+                        translationX = currentCenterX - (size.width * 0.5f)
+                        translationY = (stageHeightPx - size.height) * 0.5f
+                        val scale = 1f + 0.03f * ap
+                        scaleX = scale
+                        scaleY = scale
                     },
                 contentAlignment = Alignment.Center
             ) {
-                RikoArtwork(
-                    model = artworkModel,
-                    contentDescription = song.title,
-                    modifier = Modifier.fillMaxSize()
-                )
-                // Pure frosted glass Play/Pause button centered inside the artwork
+                // Luminous Negative-Space Bridge Double Halo Ring (fades in smoothly as art centers)
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = artProgress.value.coerceIn(0f, 1f)
+                        }
+                ) {
+                    val center = Offset(size.width * 0.5f, size.height * 0.5f)
+                    val artRadius = artBaseSizePx * 0.5f
+
+                    // Soft outer lavender-pink glow
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0x66E5C9FF),
+                                Color(0x2AF4AEEB),
+                                Color.Transparent
+                            ),
+                            center = center,
+                            radius = artRadius + 6.dp.toPx()
+                        ),
+                        radius = artRadius + 6.dp.toPx(),
+                        center = center
+                    )
+
+                    // Crisp dark optical bevel separating artwork from frosted ring
+                    drawCircle(
+                        color = if (isLight) Color(0x452A155E) else Color(0xCC120826),
+                        radius = artRadius + 1.4.dp.toPx(),
+                        center = center,
+                        style = Stroke(width = 2.4.dp.toPx())
+                    )
+
+                    // Luminous frosted outer glass rim
+                    drawCircle(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xF0FFFFFF),
+                                Color(0xCCD8B8FF),
+                                Color(0xE0F6C4EE),
+                                Color(0xEBFFFFFF)
+                            ),
+                            start = Offset(0f, 0f),
+                            end = Offset(size.width, size.height)
+                        ),
+                        radius = artRadius + 3.2.dp.toPx(),
+                        center = center,
+                        style = Stroke(width = 2.dp.toPx())
+                    )
+                }
+
+                // Single persistent RikoArtwork — NEVER recreated or reloaded across states
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(Color(0x660B0918))
-                        .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape),
+                        .size(artBaseSizeDp)
+                        .clip(artworkShape)
+                        .clickable(role = Role.Button) {
+                            if (isExpandedInteractive) {
+                                haptic.trigger(RikoHapticEvent.SubtleClick)
+                                onEvent(LiquidNexusEvent.FullPlayerRequested)
+                                onOpenFullPlayer()
+                            } else {
+                                haptic.trigger(RikoHapticEvent.MediumImpact)
+                                onEvent(LiquidNexusEvent.PlayPauseRequested)
+                            }
+                        }
+                        .semantics {
+                            contentDescription = if (isExpandedInteractive) {
+                                "Open full player for ${song.title}"
+                            } else if (isPlaying) {
+                                "Pause ${song.title}"
+                            } else {
+                                "Play ${song.title}"
+                            }
+                        },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(19.dp)
+                    RikoArtwork(
+                        model = artworkModel,
+                        contentDescription = song.title,
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
             }
 
-            // ── COMPACT LIQUID GLASS EXPAND BUTTON (Beside right-side morphing artwork) ──
-            if (compactBadgeAlpha > 0.05f) {
+            // ── LAYER 4: SUBTLE EXPAND BUTTON (Collapsed State Only — fades out cleanly on expand) ──
+            if (!isExpandedInteractive || artProgress.value < 0.35f) {
                 Box(
                     modifier = Modifier
-                        .offset {
-                            IntOffset(
-                                x = (artCenterX + artSizePx * 0.14f).roundToInt(),
-                                y = with(density) { 32.dp.roundToPx() }
-                            )
+                        .size(44.dp)
+                        .graphicsLayer {
+                            val badgeAlpha = (1f - artProgress.value * 3.4f).coerceIn(0f, 1f)
+                            alpha = badgeAlpha
+                            scaleX = 0.85f + 0.15f * badgeAlpha
+                            scaleY = 0.85f + 0.15f * badgeAlpha
+                            translationX = compactRightCenterPx - artBaseSizePx * 0.5f - 28.dp.toPx()
+                            translationY = (stageHeightPx - size.height) * 0.5f - 20.dp.toPx()
                         }
-                        .size(48.dp)
-                        .graphicsLayer { alpha = compactBadgeAlpha }
-                        .clickable(
-                            role = Role.Button,
-                            onClick = {
-                                haptic.fire(RikoHapticEvent.CONFIRMATION)
-                                onEvent(LiquidNexusEvent.ExpandRequested)
-                            }
+                        .then(
+                            if (!isExpandedInteractive) {
+                                Modifier.clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    role = Role.Button
+                                ) {
+                                    haptic.trigger(RikoHapticEvent.SubtleClick)
+                                    onEvent(LiquidNexusEvent.ExpandRequested)
+                                }
+                            } else Modifier
                         )
-                        .semantics { contentDescription = "Expand Liquid Nexus player" },
+                        .semantics { contentDescription = "Expand mini player" },
                     contentAlignment = Alignment.Center
                 ) {
                     Box(
@@ -777,20 +963,25 @@ fun LiquidNexusOverlay(
                             .clip(CircleShape)
                             .background(
                                 Brush.linearGradient(
-                                    listOf(
-                                        Color(0xCC1E1A38),
-                                        primaryAccent.copy(alpha = 0.85f)
-                                    )
+                                    if (isLight) {
+                                        listOf(Color(0xD8EFE7FF), Color(0xCCDCCBFF))
+                                    } else {
+                                        listOf(Color(0xC83A2172), Color(0xC055319E))
+                                    }
                                 )
                             )
-                            .border(1.2.dp, Color.White.copy(alpha = 0.85f), CircleShape),
+                            .border(
+                                width = 1.dp,
+                                color = if (isLight) Color(0x99FFFFFF) else Color(0x70E9D8FF),
+                                shape = CircleShape
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.OpenInFull,
                             contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(14.dp)
+                            tint = if (isLight) Color(0xFF281554) else Color(0xFFF6F0FF),
+                            modifier = Modifier.size(13.dp)
                         )
                     }
                 }
@@ -799,289 +990,246 @@ fun LiquidNexusOverlay(
     }
 }
 
+/**
+ * Builds the signature 02 — Negative Space Bridge continuous glass silhouette:
+ * two pill-rounded glass wings dipping symmetrically around the horizontal-center
+ * circular Album Art with an open concave negative-space top cradle and a sleek
+ * continuous luminous bridge curving smoothly underneath the circle.
+ */
+private fun buildNegativeSpaceBridgePath(
+    path: Path,
+    left: Float,
+    right: Float,
+    top: Float,
+    bottom: Float,
+    cx: Float,
+    cy: Float,
+    outerR: Float,
+    cutoutR: Float,
+    shoulderSpan: Float,
+    bottomDip: Float
+) {
+    path.reset()
+
+    val leftShoulderStart = (cx - cutoutR - shoulderSpan).coerceAtLeast(left + outerR + 6f)
+    val rightShoulderEnd = (cx + cutoutR + shoulderSpan).coerceAtMost(right - outerR - 6f)
+    val cradleJoinY = cy - cutoutR * 0.08f
+    val bottomCradleSpan = cutoutR + shoulderSpan * 0.55f
+
+    // 1. Start at top-left after left outer pill curve
+    path.moveTo(left + outerR, top)
+
+    // 2. Left wing top edge -> smooth concave S-curve shoulder down into central negative-space cradle
+    path.lineTo(leftShoulderStart, top)
+    path.cubicTo(
+        cx - cutoutR - shoulderSpan * 0.32f, top,
+        cx - cutoutR - shoulderSpan * 0.22f, cradleJoinY - cutoutR * 0.28f,
+        cx - cutoutR * 0.96f, cradleJoinY
+    )
+
+    // 3. Concave inner cradle behind the circular album art (keeps upper half in open negative space)
+    path.cubicTo(
+        cx - cutoutR * 0.72f, cy + cutoutR * 0.42f,
+        cx + cutoutR * 0.72f, cy + cutoutR * 0.42f,
+        cx + cutoutR * 0.96f, cradleJoinY
+    )
+
+    // 4. Symmetric right S-curve shoulder rising back up to right wing top edge
+    path.cubicTo(
+        cx + cutoutR + shoulderSpan * 0.22f, cradleJoinY - cutoutR * 0.28f,
+        cx + cutoutR + shoulderSpan * 0.32f, top,
+        rightShoulderEnd, top
+    )
+
+    // 5. Right wing top edge -> right outer pill cap
+    path.lineTo(right - outerR, top)
+    path.arcTo(
+        rect = Rect(right - 2f * outerR, top, right, top + 2f * outerR),
+        startAngleDegrees = -90f,
+        sweepAngleDegrees = 90f,
+        forceMoveTo = false
+    )
+    path.lineTo(right, bottom - outerR)
+    path.arcTo(
+        rect = Rect(right - 2f * outerR, bottom - 2f * outerR, right, bottom),
+        startAngleDegrees = 0f,
+        sweepAngleDegrees = 90f,
+        forceMoveTo = false
+    )
+
+    // 6. Right wing bottom edge -> continuous subtle bottom cradle bridge curving under the artwork
+    val rightBridgeStart = (cx + bottomCradleSpan).coerceAtMost(right - outerR - 4f)
+    val leftBridgeEnd = (cx - bottomCradleSpan).coerceAtLeast(left + outerR + 4f)
+
+    path.lineTo(rightBridgeStart, bottom)
+    path.cubicTo(
+        cx + cutoutR * 0.65f, bottom,
+        cx + cutoutR * 0.42f, bottom + bottomDip,
+        cx, bottom + bottomDip
+    )
+    path.cubicTo(
+        cx - cutoutR * 0.42f, bottom + bottomDip,
+        cx - cutoutR * 0.65f, bottom,
+        leftBridgeEnd, bottom
+    )
+
+    // 7. Left wing bottom edge -> left outer pill cap back to start
+    path.lineTo(left + outerR, bottom)
+    path.arcTo(
+        rect = Rect(left, bottom - 2f * outerR, left + 2f * outerR, bottom),
+        startAngleDegrees = 90f,
+        sweepAngleDegrees = 90f,
+        forceMoveTo = false
+    )
+    path.lineTo(left, top + outerR)
+    path.arcTo(
+        rect = Rect(left, top, left + 2f * outerR, top + 2f * outerR),
+        startAngleDegrees = 180f,
+        sweepAngleDegrees = 90f,
+        forceMoveTo = false
+    )
+    path.close()
+}
+
+private fun staggerOpacity(progress: Float, start: Float, end: Float): Float {
+    if (end <= start) return progress.coerceIn(0f, 1f)
+    return ((progress - start) / (end - start)).coerceIn(0f, 1f)
+}
+
 @Composable
-private fun NexusControlIcon(
+private fun BridgeTransportIcon(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    contentDesc: String,
-    tint: Color = Color.White,
+    contentDescription: String,
+    tint: Color,
+    iconSize: androidx.compose.ui.unit.Dp,
+    enabled: Boolean,
+    alphaProvider: () -> Float,
     onClick: () -> Unit
 ) {
     Box(
         modifier = Modifier
-            .size(31.dp)
+            .size(38.dp)
+            .graphicsLayer { alpha = alphaProvider() }
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = contentDesc },
+            .then(
+                if (enabled) {
+                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                } else Modifier
+            )
+            .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(19.dp)
-        )
-    }
-}
-
-@Composable
-private fun LiquidModeCluster(
-    shuffleMode: ShuffleMode,
-    repeatMode: RepeatMode,
-    primaryAccent: Color,
-    onToggleShuffle: () -> Unit,
-    onCycleRepeat: () -> Unit,
-    onOpenQueue: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xD8201D38), Color(0xE80D0B1C))
-                )
-            )
-            .border(
-                1.2.dp,
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.72f), primaryAccent.copy(alpha = 0.45f))),
-                CircleShape
-            )
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ModeChipButton(
-            icon = Icons.Rounded.Shuffle,
-            label = "Shuffle",
-            active = shuffleMode == ShuffleMode.ON,
-            accent = primaryAccent,
-            onClick = onToggleShuffle
-        )
-        ModeChipButton(
-            icon = if (repeatMode == RepeatMode.REPEAT_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-            label = when (repeatMode) {
-                RepeatMode.OFF -> "Repeat Off"
-                RepeatMode.REPEAT_ALL -> "Repeat All"
-                RepeatMode.REPEAT_ONE -> "Repeat One"
-            },
-            active = repeatMode != RepeatMode.OFF,
-            accent = primaryAccent,
-            onClick = onCycleRepeat
-        )
-        ModeChipButton(
-            icon = Icons.AutoMirrored.Rounded.QueueMusic,
-            label = "Queue",
-            active = false,
-            accent = primaryAccent,
-            onClick = onOpenQueue
-        )
-    }
-}
-
-@Composable
-private fun ModeChipButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    active: Boolean,
-    accent: Color,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .background(if (active) accent.copy(alpha = 0.34f) else Color.Transparent)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (active) Color.White else Color.White.copy(alpha = 0.75f),
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(iconSize)
         )
     }
 }
 
 /**
- * Bulletproof unified awaitEachGesture timeline: immediately enters Scrubbing
- * on touch/drag (zero gesture conflict with parent), updates preview live,
- * and commits accurate seek ONLY on release.
+ * Interactive right-panel playback timeline with glowing white thumb and
+ * lavender-purple gradient active fill matching 02 — Negative Space Bridge.
  */
 @Composable
-private fun LiquidIntegratedTimeline(
+private fun BridgeScrubTimeline(
     progress: Float,
-    elapsedMs: Long,
-    durationMs: Long,
     isScrubbing: Boolean,
-    primaryAccent: Color,
-    secondaryAccent: Color,
+    isLight: Boolean,
+    enabled: Boolean,
+    alphaProvider: () -> Float,
     onScrubStart: (Float) -> Unit,
     onScrubChange: (Float) -> Unit,
     onScrubEnd: () -> Unit,
-    onScrubCancel: () -> Unit,
-    onCollapseClick: () -> Unit
+    onScrubCancel: () -> Unit
 ) {
     val currentOnStart by rememberUpdatedState(onScrubStart)
     val currentOnChange by rememberUpdatedState(onScrubChange)
     val currentOnEnd by rememberUpdatedState(onScrubEnd)
     val currentOnCancel by rememberUpdatedState(onScrubCancel)
 
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(38.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = formatNexusTime(elapsedMs),
-            style = RikoTypography.Caption.copy(fontSize = 11.sp),
-            color = if (isScrubbing) Color.White else Color.White.copy(alpha = 0.75f),
-            modifier = Modifier.width(36.dp)
-        )
+            .height(26.dp)
+            .padding(horizontal = 6.dp)
+            .graphicsLayer { alpha = alphaProvider() }
+            .then(
+                if (enabled) {
+                    Modifier.pointerInput(Unit) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            down.consume()
+                            val widthF = size.width.toFloat().coerceAtLeast(1f)
+                            currentOnStart((down.position.x / widthF).coerceIn(0f, 1f))
 
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .height(38.dp)
-                .pointerInput(Unit) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        down.consume()
-                        val widthF = size.width.toFloat().coerceAtLeast(1f)
-                        currentOnStart((down.position.x / widthF).coerceIn(0f, 1f))
-
-                        var pointerId = down.id
-                        var completedNormally = false
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == pointerId }
-                                ?: event.changes.firstOrNull()
-                                ?: break
-                            pointerId = change.id
-                            if (!change.pressed) {
+                            var pointerId = down.id
+                            var completedNormally = false
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == pointerId }
+                                    ?: event.changes.firstOrNull()
+                                    ?: break
+                                pointerId = change.id
+                                if (!change.pressed) {
+                                    change.consume()
+                                    completedNormally = true
+                                    break
+                                }
                                 change.consume()
-                                completedNormally = true
-                                break
+                                val frac = (change.position.x / widthF).coerceIn(0f, 1f)
+                                currentOnChange(frac)
                             }
-                            change.consume()
-                            val frac = (change.position.x / widthF).coerceIn(0f, 1f)
-                            currentOnChange(frac)
+                            if (completedNormally) currentOnEnd() else currentOnCancel()
                         }
-                        if (completedNormally) currentOnEnd() else currentOnCancel()
                     }
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val y = size.height * 0.5f
-                val trackH = if (isScrubbing) 5.dp.toPx() else 3.2.dp.toPx()
-                val clamped = progress.coerceIn(0f, 1f)
-                val fillX = size.width * clamped
+                } else Modifier
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val y = size.height * 0.5f
+            val trackH = if (isScrubbing) 4.4.dp.toPx() else 3.2.dp.toPx()
+            val clamped = progress.coerceIn(0f, 1f)
+            val fillX = size.width * clamped
 
+            // Inactive frosted track
+            drawLine(
+                color = if (isLight) Color(0x453B1E7A) else Color(0x40FFFFFF),
+                start = Offset(0f, y),
+                end = Offset(size.width, y),
+                strokeWidth = trackH,
+                cap = StrokeCap.Round
+            )
+
+            // Active luminous violet -> soft pink track
+            if (clamped > 0.002f) {
                 drawLine(
-                    color = Color.White.copy(alpha = 0.24f),
-                    start = Offset(0f, y),
-                    end = Offset(size.width, y),
-                    strokeWidth = trackH,
-                    cap = StrokeCap.Round
-                )
-                drawLine(
-                    brush = Brush.horizontalGradient(listOf(primaryAccent, secondaryAccent, Color.White)),
+                    brush = Brush.horizontalGradient(
+                        listOf(AccentViolet, Color(0xFFB36BFF), AccentMagenta)
+                    ),
                     start = Offset(0f, y),
                     end = Offset(fillX, y),
                     strokeWidth = trackH,
                     cap = StrokeCap.Round
                 )
-                val thumbR = if (isScrubbing) 8.dp.toPx() else 5.5.dp.toPx()
-                drawCircle(
-                    color = primaryAccent.copy(alpha = 0.45f),
-                    radius = thumbR * 1.9f,
-                    center = Offset(fillX, y)
-                )
-                drawCircle(
-                    color = Color.White,
-                    radius = thumbR,
-                    center = Offset(fillX, y)
-                )
             }
-        }
 
-        Text(
-            text = formatNexusTime(durationMs),
-            style = RikoTypography.Caption.copy(fontSize = 11.sp),
-            color = Color.White.copy(alpha = 0.72f),
-            modifier = Modifier.padding(start = 8.dp, end = 4.dp)
-        )
-
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onCollapseClick)
-                .semantics { contentDescription = "Collapse Liquid Nexus player" },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.CloseFullscreen,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.75f),
-                modifier = Modifier.size(16.dp)
+            // Glowing white circular scrubber thumb
+            val thumbR = if (isScrubbing) 6.5.dp.toPx() else 4.8.dp.toPx()
+            drawCircle(
+                color = Color(0x70FFFFFF),
+                radius = thumbR * 1.75f,
+                center = Offset(fillX, y)
+            )
+            drawCircle(
+                color = Color.White,
+                radius = thumbR,
+                center = Offset(fillX, y)
             )
         }
     }
-}
-
-@Composable
-private fun LiquidSecondaryContextMenu(
-    expanded: Boolean,
-    activeSection: ContinuumSection,
-    song: Song,
-    isFavorite: Boolean,
-    onDismiss: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    onOpenAddToPlaylist: () -> Unit,
-    onOpenSongInfo: () -> Unit,
-    onOpenLyrics: () -> Unit,
-    onOpenQueue: () -> Unit,
-    onOpenEqualizer: () -> Unit,
-    onOpenSearch: () -> Unit,
-    onOpenAlbum: (Long) -> Unit,
-    onOpenPlaylistsSection: () -> Unit,
-    onOpenFullPlayer: () -> Unit,
-    onCollapse: () -> Unit
-) {
-    val entries = buildList {
-        add(RikoGlassMenuEntry("Full Now Playing", Icons.Rounded.KeyboardArrowUp, accentTint = AccentViolet, onClick = onOpenFullPlayer))
-        add(
-            RikoGlassMenuEntry(
-                label = if (isFavorite) "Remove Favorite" else "Add to Favorites",
-                icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                accentTint = AccentMagenta,
-                onClick = onToggleFavorite
-            )
-        )
-        add(RikoGlassMenuEntry("Add to Playlist", Icons.AutoMirrored.Rounded.PlaylistAdd, onClick = onOpenAddToPlaylist))
-        ContinuumContextAction.forSection(activeSection).forEach { action ->
-            when (action) {
-                ContinuumContextAction.QUEUE -> add(RikoGlassMenuEntry("Queue", Icons.AutoMirrored.Rounded.QueueMusic, onClick = onOpenQueue))
-                ContinuumContextAction.LYRICS -> add(RikoGlassMenuEntry("Lyrics", Icons.Rounded.Lyrics, onClick = onOpenLyrics))
-                ContinuumContextAction.MDNA -> add(RikoGlassMenuEntry("MDNA & Equalizer", Icons.Rounded.GraphicEq, onClick = onOpenEqualizer))
-                ContinuumContextAction.ARTIST -> add(RikoGlassMenuEntry("Explore Artist", Icons.Rounded.Info, onClick = onOpenSearch))
-                ContinuumContextAction.ALBUM -> if (song.albumId > 0L) add(RikoGlassMenuEntry("Go to Album", Icons.Rounded.Info, onClick = { onOpenAlbum(song.albumId) }))
-                ContinuumContextAction.SONG_INFO -> add(RikoGlassMenuEntry("Song Info", Icons.Rounded.Info, onClick = onOpenSongInfo))
-                ContinuumContextAction.PLAYLISTS -> add(RikoGlassMenuEntry("Open Playlists", Icons.AutoMirrored.Rounded.QueueMusic, onClick = onOpenPlaylistsSection))
-                else -> Unit
-            }
-        }
-        add(RikoGlassMenuEntry("Collapse Dock", Icons.Rounded.CloseFullscreen, onClick = onCollapse))
-    }
-    RikoFrostedLayeredMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        title = "QUICK ACTIONS",
-        items = entries
-    )
 }
 
 fun formatNexusTime(ms: Long): String {

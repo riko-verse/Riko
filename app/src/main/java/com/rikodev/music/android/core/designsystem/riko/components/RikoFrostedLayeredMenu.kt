@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.rikodev.motion.RikoSpeed
+import com.rikodev.motion.RikoValue
 import com.rikodev.motion.animateRiko
 import com.rikodev.motion.rememberRikoValue
 import com.rikodev.music.android.core.designsystem.riko.theme.RikoPurple
@@ -67,10 +68,13 @@ data class RikoGlassMenuEntry(
 )
 
 /**
- * Universal Frosted Glassmorphism Layered Menu powered by Riko Motion Engine (`com.rikodev.motion`).
- *  - Smooth critically-damped open AND close animation (Popup stays alive until close settles).
- *  - Zero per-frame recomposition: all scale, translation, alpha, and stagger run inside `graphicsLayer`.
- *  - Adaptive Dark & Light frosted glass layers with inner translucent card rows.
+ * Seamless Ultra-Translucent Frosted Glass Menu (v16 — Exact Reference Match).
+ *  - Powered by Riko Motion Engine (`com.rikodev.motion`) for butter-smooth open & close
+ *    with zero per-frame recompositions (`graphicsLayer` only).
+ *  - Single seamless translucent frosted-glass sheet (no heavy boxed rows), luminous 1.2dp rim,
+ *    clean crisp icons + high-contrast text, and full Dark/Light adaptive translucency.
+ *  - Fully editable sizing (`minWidth`, `maxWidth`, `maxHeight`, `cornerRadius`, `itemVerticalPadding`)
+ *    and automatic wrap-content height so 3-item menus stay compact and 7-item menus stay sleek.
  */
 @Composable
 fun RikoFrostedLayeredMenu(
@@ -81,8 +85,12 @@ fun RikoFrostedLayeredMenu(
     origin: TransformOrigin = TransformOrigin(1f, 0f),
     alignment: Alignment = Alignment.TopEnd,
     offset: IntOffset = IntOffset(0, 12),
-    minWidth: Dp = 224.dp,
-    maxWidth: Dp = 264.dp
+    minWidth: Dp = 196.dp,
+    maxWidth: Dp = 236.dp,
+    maxHeight: Dp = 420.dp,
+    cornerRadius: Dp = 24.dp,
+    itemVerticalPadding: Dp = 11.dp,
+    showTitle: Boolean = false
 ) {
     val progress = rememberRikoValue(if (expanded) 1f else 0f)
     LaunchedEffect(expanded) {
@@ -99,38 +107,47 @@ fun RikoFrostedLayeredMenu(
 
     val isLight = LocalIsLightTheme.current
     val haptic = LocalHapticFeedback.current
-    val outerShape = RoundedCornerShape(24.dp)
+    val outerShape = RoundedCornerShape(cornerRadius)
 
-    val outerBgBrush = remember(isLight) {
+    // Ultra-translucent seamless frosted glass fill (lets artwork & silk softly glow through)
+    val glassFillBrush = remember(isLight) {
         if (isLight) {
             Brush.verticalGradient(
-                0f to Color.White.copy(alpha = 0.90f),
-                1f to Color(0xFFEDE8FC).copy(alpha = 0.84f)
+                0.0f to Color(0xFFFCFAFF).copy(alpha = 0.62f),
+                0.55f to Color(0xFFF6F2FF).copy(alpha = 0.54f),
+                1.0f to Color(0xFFEDE6FF).copy(alpha = 0.50f)
             )
         } else {
             Brush.verticalGradient(
-                0f to Color(0xFF1E153F).copy(alpha = 0.88f),
-                1f to Color(0xFF120C27).copy(alpha = 0.84f)
+                0.0f to Color(0xFF1D143D).copy(alpha = 0.66f),
+                0.55f to Color(0xFF140D2C).copy(alpha = 0.60f),
+                1.0f to Color(0xFF0E0922).copy(alpha = 0.58f)
             )
         }
     }
+
+    // Diagonal optical glass light-sheen
     val sheenBrush = remember(isLight) {
         Brush.linearGradient(
-            0.0f to Color.White.copy(alpha = if (isLight) 0.45f else 0.16f),
-            0.45f to Color.White.copy(alpha = 0.03f),
-            1.0f to Color.White.copy(alpha = if (isLight) 0.18f else 0.07f)
+            0.0f to Color.White.copy(alpha = if (isLight) 0.42f else 0.14f),
+            0.45f to Color.White.copy(alpha = if (isLight) 0.08f else 0.03f),
+            1.0f to Color.White.copy(alpha = if (isLight) 0.22f else 0.06f)
         )
     }
+
+    // Luminous top-bright specular glass border
     val borderBrush = remember(isLight) {
         if (isLight) {
             Brush.verticalGradient(
-                0f to Color(0xFF7C58E8).copy(alpha = 0.36f),
-                1f to Color(0xFF7C58E8).copy(alpha = 0.14f)
+                0.0f to Color.White.copy(alpha = 0.85f),
+                0.6f to Color.White.copy(alpha = 0.45f),
+                1.0f to Color(0xFF9B86E8).copy(alpha = 0.24f)
             )
         } else {
             Brush.verticalGradient(
-                0f to Color(0xFFE7DEFF).copy(alpha = 0.46f),
-                1f to Color(0xFF8B66F5).copy(alpha = 0.16f)
+                0.0f to Color(0xFFE7DEFF).copy(alpha = 0.44f),
+                0.6f to Color(0xFFB8A6F5).copy(alpha = 0.22f),
+                1.0f to Color(0xFF7C58E8).copy(alpha = 0.14f)
             )
         }
     }
@@ -146,56 +163,42 @@ fun RikoFrostedLayeredMenu(
                 .padding(8.dp)
                 .graphicsLayer {
                     val p = progress.value.coerceIn(0f, 1f)
-                    val s = 0.84f + 0.16f * p
+                    val s = 0.86f + 0.14f * p
                     scaleX = s
                     scaleY = s
-                    translationY = (1f - p) * (-14f)
-                    alpha = (p * 1.45f).coerceIn(0f, 1f)
+                    translationY = (1f - p) * (-12f)
+                    alpha = (p * 1.5f).coerceIn(0f, 1f)
                     transformOrigin = origin
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
-                .width(minWidth.coerceAtMost(maxWidth))
+                .widthIn(min = minWidth, max = maxWidth)
                 .shadow(
-                    elevation = 20.dp,
+                    elevation = 18.dp,
                     shape = outerShape,
-                    ambientColor = Color(0xFF4E2BBE).copy(alpha = if (isLight) 0.22f else 0.48f),
-                    spotColor = Color(0xFF0A0618).copy(alpha = if (isLight) 0.18f else 0.65f)
+                    ambientColor = Color(0xFF5B3EC8).copy(alpha = if (isLight) 0.20f else 0.44f),
+                    spotColor = Color(0xFF0A0618).copy(alpha = if (isLight) 0.16f else 0.58f)
                 )
                 .clip(outerShape)
-                .background(outerBgBrush)
+                .background(glassFillBrush)
                 .background(sheenBrush)
-                .border(1.15.dp, borderBrush, outerShape)
-                .padding(10.dp)
+                .border(1.2.dp, borderBrush, outerShape)
+                .padding(vertical = 8.dp, horizontal = 6.dp)
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 380.dp)
+                    .heightIn(max = maxHeight)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                if (title != null) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = title,
-                            style = RikoTypography.Overline,
-                            color = RikoTextSecondary,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.2.sp
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(RikoPurple)
-                        )
-                    }
+                if (showTitle && title != null) {
+                    Text(
+                        text = title,
+                        style = RikoTypography.Overline,
+                        color = RikoTextSecondary,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.2.sp,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
                 }
 
                 items.forEachIndexed { idx, entry ->
@@ -206,14 +209,15 @@ fun RikoFrostedLayeredMenu(
                             color = RikoTextSecondary,
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 1.sp,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         )
                     } else {
-                        FrostedLayeredMenuRow(
+                        SeamlessFrostedMenuRow(
                             entry = entry,
                             index = idx,
                             menuProgress = progress,
                             isLight = isLight,
+                            verticalPadding = itemVerticalPadding,
                             onInvoke = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onDismissRequest()
@@ -228,78 +232,70 @@ fun RikoFrostedLayeredMenu(
 }
 
 @Composable
-private fun FrostedLayeredMenuRow(
+private fun SeamlessFrostedMenuRow(
     entry: RikoGlassMenuEntry,
     index: Int,
-    menuProgress: com.rikodev.motion.RikoValue,
+    menuProgress: RikoValue,
     isLight: Boolean,
+    verticalPadding: Dp,
     onInvoke: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val pressRiko = animateRiko(if (pressed) 0.95f else 1f, speed = RikoSpeed.FAST)
+    val pressRiko = animateRiko(if (pressed) 0.96f else 1f, speed = RikoSpeed.FAST)
 
     val rowShape = RoundedCornerShape(14.dp)
     val rowBg = when {
-        entry.selected && isLight -> Color(0xFF7C3AED).copy(alpha = 0.14f)
-        entry.selected -> Color(0xFF8B66F5).copy(alpha = 0.24f)
-        isLight -> Color(0xFF7C3AED).copy(alpha = 0.055f)
-        else -> Color.White.copy(alpha = 0.075f)
+        pressed && isLight -> Color.White.copy(alpha = 0.42f)
+        pressed -> Color.White.copy(alpha = 0.14f)
+        entry.selected && isLight -> Color(0xFF7C3AED).copy(alpha = 0.12f)
+        entry.selected -> Color(0xFF8B66F5).copy(alpha = 0.22f)
+        else -> Color.Transparent
     }
-    val rowBorder = when {
-        entry.selected -> RikoPurple.copy(alpha = 0.55f)
-        isLight -> Color(0xFF7C58E8).copy(alpha = 0.14f)
-        else -> Color.White.copy(alpha = 0.12f)
+
+    val iconTint = when {
+        entry.accentTint != null -> entry.accentTint
+        entry.selected -> RikoPurple
+        isLight -> Color(0xFF5B488A)
+        else -> Color(0xFFEDE8FF)
     }
-    val iconColor = entry.accentTint ?: if (entry.selected) RikoPurple else RikoTextPrimary
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer {
                 val p = menuProgress.value.coerceIn(0f, 1f)
-                val staggerDelay = (index * 0.055f).coerceAtMost(0.32f)
+                val staggerDelay = (index * 0.045f).coerceAtMost(0.28f)
                 val localP = ((p - staggerDelay) / (1f - staggerDelay)).coerceIn(0f, 1f)
                 val ps = pressRiko.value
-                scaleX = (0.94f + 0.06f * localP) * ps
-                scaleY = (0.94f + 0.06f * localP) * ps
-                translationY = (1f - localP) * 10f
+                scaleX = (0.95f + 0.05f * localP) * ps
+                scaleY = (0.95f + 0.05f * localP) * ps
+                translationY = (1f - localP) * 8f
                 alpha = localP
             }
             .clip(rowShape)
             .background(rowBg)
-            .border(0.85.dp, rowBorder, rowShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onInvoke
             )
-            .padding(horizontal = 10.dp, vertical = 9.dp),
+            .padding(horizontal = 12.dp, vertical = verticalPadding),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (entry.icon != null) {
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(
-                        (entry.accentTint ?: RikoPurple).copy(alpha = if (isLight) 0.12f else 0.18f)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = entry.icon,
-                    contentDescription = null,
-                    tint = iconColor,
-                    modifier = Modifier.size(17.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(10.dp))
+            Icon(
+                imageVector = entry.icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(14.dp))
         }
 
         Text(
             text = entry.label,
-            style = RikoTypography.Label,
+            style = RikoTypography.Body,
             color = if (entry.selected) RikoPurple else RikoTextPrimary,
             fontWeight = if (entry.selected) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
@@ -308,12 +304,12 @@ private fun FrostedLayeredMenuRow(
         )
 
         if (entry.selected) {
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = "Selected",
                 tint = RikoPurple,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(17.dp)
             )
         }
     }

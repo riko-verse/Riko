@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloseFullscreen
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -71,6 +70,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -351,12 +351,12 @@ fun LiquidNexusOverlay(
             .padding(bottom = 112.dp)
     ) {
         val containerWidthPx = with(density) { maxWidth.toPx() }
-        val stageHeightDp = 96.dp
+        val stageHeightDp = 82.dp
         val stageHeightPx = with(density) { stageHeightDp.toPx() }
-        val ribbonHeightDp = 82.dp
-        val artBaseSizeDp = 74.dp
+        val ribbonHeightDp = 66.dp
+        val artBaseSizeDp = 64.dp
         val artBaseSizePx = with(density) { artBaseSizeDp.toPx() }
-        val horizontalMarginDp = 14.dp
+        val horizontalMarginDp = 12.dp
         val horizontalMarginPx = with(density) { horizontalMarginDp.toPx() }
 
         // Exact collapsed floating center (preserved from existing Mini Player)
@@ -459,11 +459,11 @@ fun LiquidNexusOverlay(
                             val ribbonBottom = ribbonTop + ribbonHeightDp.toPx()
                             val cx = size.width * 0.5f
                             val cy = size.height * 0.5f
-                            val artR = artBaseSizePx * 0.5f + 2.dp.toPx()
-                            val cutoutR = artR + 5.dp.toPx()
-                            val outerR = 30.dp.toPx().coerceAtMost((ribbonBottom - ribbonTop) * 0.44f)
-                            val shoulderSpan = 22.dp.toPx()
-                            val bottomDip = 5.5.dp.toPx()
+                            val artR = artBaseSizePx * 0.5f + 4.8.dp.toPx()
+                            val cutoutR = artR + 3.dp.toPx()
+                            val outerR = 25.dp.toPx().coerceAtMost((ribbonBottom - ribbonTop) * 0.44f)
+                            val shoulderSpan = 20.dp.toPx()
+                            val bottomDip = 6.5.dp.toPx()
 
                             val fillBrush = if (isLight) {
                                 Brush.horizontalGradient(
@@ -604,16 +604,18 @@ fun LiquidNexusOverlay(
 
                 Row(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = horizontalMarginDp + 16.dp, vertical = 7.dp),
+                        .align(Alignment.Center)
+                        .fillMaxWidth()
+                        .height(ribbonHeightDp)
+                        .padding(horizontal = horizontalMarginDp + 18.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // ── LEFT GLASS PANEL: Song Title + Artist Name + Ambient Progress Bar ──
+                    // ── LEFT GLASS PANEL: Strictly Left-Aligned Title, Artist & Progress Bar ──
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .padding(end = 10.dp, top = 8.dp, bottom = 8.dp)
+                            .padding(end = 10.dp, top = 9.dp, bottom = 9.dp)
                             .then(
                                 if (isExpandedInteractive) {
                                     Modifier.clickable(
@@ -627,47 +629,60 @@ fun LiquidNexusOverlay(
                                     }
                                 } else Modifier
                             ),
-                        verticalArrangement = Arrangement.Center
+                        horizontalAlignment = Alignment.Start,
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = song.title,
-                            style = RikoTypography.Body.copy(
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = (-0.2).sp
-                            ),
-                            color = primaryTextColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .graphicsLayer {
-                                    alpha = staggerOpacity(contentProgress.value, 0.00f, 0.72f)
-                                }
-                                .basicMarquee(iterations = Int.MAX_VALUE)
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = song.artist,
-                            style = RikoTypography.Secondary.copy(
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Medium
-                            ),
-                            color = secondaryTextColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .graphicsLayer {
-                                    alpha = staggerOpacity(contentProgress.value, 0.12f, 0.82f)
-                                }
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        // Subtle decorative progress accent bar matching Negative Space Bridge design
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.Start
+                        ) {
+                            Text(
+                                text = song.title,
+                                style = RikoTypography.Body.copy(
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    lineHeight = 17.sp,
+                                    letterSpacing = (-0.2).sp
+                                ),
+                                textAlign = TextAlign.Start,
+                                color = primaryTextColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .graphicsLayer {
+                                        alpha = staggerOpacity(contentProgress.value, 0.00f, 0.72f)
+                                    }
+                                    .basicMarquee(
+                                        iterations = Int.MAX_VALUE,
+                                        initialDelayMillis = 2600
+                                    )
+                            )
+                            Spacer(modifier = Modifier.height(1.dp))
+                            Text(
+                                text = song.artist,
+                                style = RikoTypography.Secondary.copy(
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    lineHeight = 14.sp
+                                ),
+                                textAlign = TextAlign.Start,
+                                color = secondaryTextColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .graphicsLayer {
+                                        alpha = staggerOpacity(contentProgress.value, 0.12f, 0.82f)
+                                    }
+                            )
+                        }
+
+                        // Horizontal Progress Bar aligned strictly with Title & Artist
                         Canvas(
                             modifier = Modifier
                                 .fillMaxWidth(0.92f)
-                                .height(4.dp)
+                                .height(3.2.dp)
                                 .graphicsLayer {
                                     alpha = staggerOpacity(contentProgress.value, 0.22f, 0.90f)
                                 }
@@ -695,130 +710,83 @@ fun LiquidNexusOverlay(
                         }
                     }
 
-                    // Reserved central negative-space bridge gap for the overlapping circular Album Art
-                    Spacer(modifier = Modifier.width(artBaseSizeDp + 18.dp))
+                    // Reserved central negative-space bridge housing space for circular Album Art
+                    Spacer(modifier = Modifier.width(artBaseSizeDp + 22.dp))
 
-                    // ── RIGHT GLASS PANEL: Previous, Play/Pause, Next + Interactive Playback Timeline ──
-                    Box(
+                    // ── RIGHT GLASS PANEL: Clean Balanced 3-Control Row + Secondary Slider ──
+                    Column(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .padding(start = 8.dp)
+                            .padding(start = 6.dp, top = 7.dp, bottom = 5.dp),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(top = 8.dp, bottom = 6.dp),
-                            verticalArrangement = Arrangement.SpaceBetween,
-                            horizontalAlignment = Alignment.CenterHorizontally
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            // Transport Controls Row: Previous, Play/Pause, Next
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 2.dp),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                BridgeTransportIcon(
-                                    icon = Icons.Rounded.SkipPrevious,
-                                    contentDescription = "Previous track",
-                                    tint = controlIconColor,
-                                    iconSize = 23.dp,
-                                    enabled = isExpandedInteractive,
-                                    alphaProvider = { staggerOpacity(contentProgress.value, 0.10f, 0.78f) },
-                                    onClick = {
-                                        haptic.fire(RikoHapticEvent.CONFIRMATION)
-                                        playerViewModel.skipToPrevious()
-                                    }
-                                )
-                                BridgeTransportIcon(
-                                    icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                    contentDescription = if (isPlaying) "Pause" else "Play",
-                                    tint = controlIconColor,
-                                    iconSize = 27.dp,
-                                    enabled = isExpandedInteractive,
-                                    alphaProvider = { staggerOpacity(contentProgress.value, 0.18f, 0.86f) },
-                                    onClick = {
-                                        haptic.fire(RikoHapticEvent.CONFIRMATION)
-                                        onEvent(LiquidNexusEvent.PlayPauseRequested)
-                                    }
-                                )
-                                BridgeTransportIcon(
-                                    icon = Icons.Rounded.SkipNext,
-                                    contentDescription = "Next track",
-                                    tint = controlIconColor,
-                                    iconSize = 23.dp,
-                                    enabled = isExpandedInteractive,
-                                    alphaProvider = { staggerOpacity(contentProgress.value, 0.26f, 0.94f) },
-                                    onClick = {
-                                        haptic.fire(RikoHapticEvent.CONFIRMATION)
-                                        playerViewModel.skipToNext()
-                                    }
-                                )
-                            }
-
-                            // Interactive Playback Timeline in the lower portion of the right panel
-                            BridgeScrubTimeline(
-                                progress = displayFraction,
-                                isScrubbing = nexusState.mode == LiquidNexusMode.Scrubbing,
-                                isLight = isLight,
+                            BridgeTransportIcon(
+                                icon = Icons.Rounded.SkipPrevious,
+                                contentDescription = "Previous track",
+                                tint = controlIconColor,
+                                iconSize = 22.dp,
                                 enabled = isExpandedInteractive,
-                                alphaProvider = { staggerOpacity(contentProgress.value, 0.32f, 1.00f) },
-                                onScrubStart = { fraction ->
+                                alphaProvider = { staggerOpacity(contentProgress.value, 0.10f, 0.78f) },
+                                onClick = {
                                     haptic.fire(RikoHapticEvent.CONFIRMATION)
-                                    onEvent(LiquidNexusEvent.ScrubStarted(fraction, safeDuration))
-                                },
-                                onScrubChange = { fraction ->
-                                    onEvent(LiquidNexusEvent.ScrubPositionChanged(fraction))
-                                },
-                                onScrubEnd = {
-                                    haptic.fire(RikoHapticEvent.SEEK_SETTLE)
-                                    onEvent(LiquidNexusEvent.ScrubCommitted)
-                                },
-                                onScrubCancel = {
-                                    onEvent(LiquidNexusEvent.ScrubCanceled)
+                                    playerViewModel.skipToPrevious()
+                                }
+                            )
+                            BridgeTransportIcon(
+                                icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                tint = controlIconColor,
+                                iconSize = 26.dp,
+                                enabled = isExpandedInteractive,
+                                alphaProvider = { staggerOpacity(contentProgress.value, 0.18f, 0.86f) },
+                                onClick = {
+                                    haptic.fire(RikoHapticEvent.CONFIRMATION)
+                                    onEvent(LiquidNexusEvent.PlayPauseRequested)
+                                }
+                            )
+                            BridgeTransportIcon(
+                                icon = Icons.Rounded.SkipNext,
+                                contentDescription = "Next track",
+                                tint = controlIconColor,
+                                iconSize = 22.dp,
+                                enabled = isExpandedInteractive,
+                                alphaProvider = { staggerOpacity(contentProgress.value, 0.26f, 0.94f) },
+                                onClick = {
+                                    haptic.fire(RikoHapticEvent.CONFIRMATION)
+                                    playerViewModel.skipToNext()
                                 }
                             )
                         }
 
-                        // Subtle Collapse Button tucked cleanly at top-right of the right wing
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .graphicsLayer {
-                                    alpha = staggerOpacity(contentProgress.value, 0.35f, 1.00f)
-                                    translationX = 8.dp.toPx()
-                                    translationY = (-2).dp.toPx()
-                                }
-                                .size(26.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (isLight) Color(0x40FFFFFF) else Color(0x33FFFFFF)
-                                )
-                                .border(
-                                    width = 0.75.dp,
-                                    color = if (isLight) Color(0x66FFFFFF) else Color(0x4DFFFFFF),
-                                    shape = CircleShape
-                                )
-                                .then(
-                                    if (isExpandedInteractive) {
-                                        Modifier.clickable(role = Role.Button) {
-                                            haptic.fire(RikoHapticEvent.CONFIRMATION)
-                                            onEvent(LiquidNexusEvent.CollapseRequested)
-                                        }
-                                    } else Modifier
-                                )
-                                .semantics { contentDescription = "Collapse mini player" },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CloseFullscreen,
-                                contentDescription = null,
-                                tint = controlIconColor.copy(alpha = 0.85f),
-                                modifier = Modifier.size(13.dp)
-                            )
-                        }
+                        // Interactive Playback Timeline aligned with Left Panel Progress Bar
+                        BridgeScrubTimeline(
+                            progress = displayFraction,
+                            isScrubbing = nexusState.mode == LiquidNexusMode.Scrubbing,
+                            isLight = isLight,
+                            enabled = isExpandedInteractive,
+                            alphaProvider = { staggerOpacity(contentProgress.value, 0.32f, 1.00f) },
+                            onScrubStart = { fraction ->
+                                haptic.fire(RikoHapticEvent.CONFIRMATION)
+                                onEvent(LiquidNexusEvent.ScrubStarted(fraction, safeDuration))
+                            },
+                            onScrubChange = { fraction ->
+                                onEvent(LiquidNexusEvent.ScrubPositionChanged(fraction))
+                            },
+                            onScrubEnd = {
+                                haptic.fire(RikoHapticEvent.SEEK_SETTLE)
+                                onEvent(LiquidNexusEvent.ScrubCommitted)
+                            },
+                            onScrubCancel = {
+                                onEvent(LiquidNexusEvent.ScrubCanceled)
+                            }
+                        )
                     }
                 }
             }
@@ -836,21 +804,41 @@ fun LiquidNexusOverlay(
                 energy = motionFrame.energy
             )
 
+            val morphBorderBrush = remember(isLight) {
+                Brush.linearGradient(
+                    if (isLight) {
+                        listOf(
+                            Color(0xF5FFFFFF),
+                            Color(0xDDC9A8FF),
+                            Color(0xE8F4B8EE),
+                            Color(0xF0FFFFFF)
+                        )
+                    } else {
+                        listOf(
+                            Color(0xE8FFFFFF),
+                            Color(0xCCA882FF),
+                            Color(0xDDF0A8E8),
+                            Color(0xE0E5D4FF)
+                        )
+                    }
+                )
+            }
+
             Box(
                 modifier = Modifier
-                    .size(artBaseSizeDp + 10.dp)
+                    .size(artBaseSizeDp + 14.dp)
                     .graphicsLayer {
                         val ap = artProgress.value.coerceIn(0f, 1f)
                         val currentCenterX = compactRightCenterPx + (expandedCenterPx - compactRightCenterPx) * ap
                         translationX = currentCenterX - (size.width * 0.5f)
                         translationY = (stageHeightPx - size.height) * 0.5f
-                        val scale = 1f + 0.03f * ap
+                        val scale = 1f + 0.02f * ap
                         scaleX = scale
                         scaleY = scale
                     },
                 contentAlignment = Alignment.Center
             ) {
-                // Luminous Negative-Space Bridge Double Halo Ring (fades in smoothly as art centers)
+                // Target-Matched Circular Integrated Housing: Distinct Dark Inner Bezel + Layered Outer Rim
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
@@ -861,48 +849,55 @@ fun LiquidNexusOverlay(
                     val center = Offset(size.width * 0.5f, size.height * 0.5f)
                     val artRadius = artBaseSizePx * 0.5f
 
-                    // Soft outer lavender-pink glow
+                    // Subtle dimensional drop halo behind outer circular housing
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color(0x66E5C9FF),
-                                Color(0x2AF4AEEB),
+                                if (isLight) Color(0x305C36B8) else Color(0x55100624),
                                 Color.Transparent
                             ),
                             center = center,
-                            radius = artRadius + 6.dp.toPx()
+                            radius = artRadius + 7.dp.toPx()
                         ),
-                        radius = artRadius + 6.dp.toPx(),
+                        radius = artRadius + 7.dp.toPx(),
                         center = center
                     )
 
-                    // Crisp dark optical bevel separating artwork from frosted ring
+                    // 1. Distinct dark inner bezel tightly framing the circular album art
                     drawCircle(
-                        color = if (isLight) Color(0x452A155E) else Color(0xCC120826),
-                        radius = artRadius + 1.4.dp.toPx(),
+                        color = Color(0xEB120826),
+                        radius = artRadius + 1.5.dp.toPx(),
                         center = center,
-                        style = Stroke(width = 2.4.dp.toPx())
+                        style = Stroke(width = 3.0.dp.toPx())
                     )
 
-                    // Luminous frosted outer glass rim
+                    // 2. Dimensional separation groove between dark bezel and outer glass rim
+                    drawCircle(
+                        color = if (isLight) Color(0x454A2898) else Color(0x662B165C),
+                        radius = artRadius + 3.4.dp.toPx(),
+                        center = center,
+                        style = Stroke(width = 1.0.dp.toPx())
+                    )
+
+                    // 3. Layered outer luminous circular rim (protrudes above & below wings)
                     drawCircle(
                         brush = Brush.linearGradient(
                             colors = listOf(
-                                Color(0xF0FFFFFF),
-                                Color(0xCCD8B8FF),
-                                Color(0xE0F6C4EE),
-                                Color(0xEBFFFFFF)
+                                Color(0xF5FFFFFF),
+                                Color(0xD8D4B8FF),
+                                Color(0xE8F2BCEB),
+                                Color(0xF0FFFFFF)
                             ),
                             start = Offset(0f, 0f),
                             end = Offset(size.width, size.height)
                         ),
-                        radius = artRadius + 3.2.dp.toPx(),
+                        radius = artRadius + 4.4.dp.toPx(),
                         center = center,
-                        style = Stroke(width = 2.dp.toPx())
+                        style = Stroke(width = 1.9.dp.toPx())
                     )
                 }
 
-                // Single persistent RikoArtwork — NEVER recreated or reloaded across states
+                // Single persistent RikoArtwork with live GPU-faded Morphing Border in Collapsed State
                 Box(
                     modifier = Modifier
                         .size(artBaseSizeDp)
@@ -910,8 +905,7 @@ fun LiquidNexusOverlay(
                         .clickable(role = Role.Button) {
                             if (isExpandedInteractive) {
                                 haptic.fire(RikoHapticEvent.CONFIRMATION)
-                                onEvent(LiquidNexusEvent.FullPlayerRequested)
-                                onOpenFullPlayer()
+                                onEvent(LiquidNexusEvent.CollapseRequested)
                             } else {
                                 haptic.fire(RikoHapticEvent.CONFIRMATION)
                                 onEvent(LiquidNexusEvent.PlayPauseRequested)
@@ -919,7 +913,7 @@ fun LiquidNexusOverlay(
                         }
                         .semantics {
                             contentDescription = if (isExpandedInteractive) {
-                                "Open full player for ${song.title}"
+                                "Collapse mini player"
                             } else if (isPlaying) {
                                 "Pause ${song.title}"
                             } else {
@@ -932,6 +926,18 @@ fun LiquidNexusOverlay(
                         model = artworkModel,
                         contentDescription = song.title,
                         modifier = Modifier.fillMaxSize()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                alpha = (1f - artProgress.value * 1.4f).coerceIn(0f, 1f)
+                            }
+                            .border(
+                                width = 2.dp,
+                                brush = morphBorderBrush,
+                                shape = artworkShape
+                            )
                     )
                 }
             }
@@ -1115,7 +1121,7 @@ private fun BridgeTransportIcon(
 ) {
     Box(
         modifier = Modifier
-            .size(38.dp)
+            .size(34.dp)
             .graphicsLayer { alpha = alphaProvider() }
             .clip(CircleShape)
             .then(
@@ -1159,7 +1165,7 @@ private fun BridgeScrubTimeline(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(26.dp)
+            .height(18.dp)
             .padding(horizontal = 6.dp)
             .graphicsLayer { alpha = alphaProvider() }
             .then(
@@ -1223,11 +1229,11 @@ private fun BridgeScrubTimeline(
                 )
             }
 
-            // Glowing white circular scrubber thumb
-            val thumbR = if (isScrubbing) 6.5.dp.toPx() else 4.8.dp.toPx()
+            // Simple, crisp, proportionate circular thumb (matching Target — no oversized halo)
+            val thumbR = if (isScrubbing) 5.2.dp.toPx() else 4.0.dp.toPx()
             drawCircle(
-                color = Color(0x70FFFFFF),
-                radius = thumbR * 1.75f,
+                color = if (isLight) Color(0x28261252) else Color(0x380D061C),
+                radius = thumbR + 0.9.dp.toPx(),
                 center = Offset(fillX, y)
             )
             drawCircle(

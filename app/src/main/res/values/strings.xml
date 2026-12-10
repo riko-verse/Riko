@@ -1,4 +1,301 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">IBD3D Panel</string>
+    <string name="app_name">Hisab Book</string>
+    <string name="default_shop_name">My Shop</string>
+    <string name="role_owner">Owner</string>
+    <string name="role_admin">Admin</string>
+    <string name="role_staff">Staff</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_memo">Memo</string>
+    <string name="nav_courier">Courier</string>
+    <string name="nav_stock">Stock</string>
+    <string name="nav_ai">Riko AI</string>
+    <string name="nav_more">More</string>
+
+    <!-- Dashboard -->
+    <string name="dash_local_ready">Offline Ready</string>
+    <string name="dash_today_sales">Today\'s Sales</string>
+    <string name="dash_net_profit">Net Profit</string>
+    <string name="dash_cash_in_hand">Cash Balance</string>
+    <string name="dash_total_due">Party Receivable (Baki)</string>
+    <string name="dash_today_expense">Today\'s Expense</string>
+    <string name="dash_cutoff_banner">%1$d Pending Advances • Cutoff %2$s</string>
+    <string name="dash_quick_actions">Quick Actions</string>
+    <string name="dash_qa_new_memo">New Memo</string>
+    <string name="dash_qa_new_memo_sub">10s offline sale</string>
+    <string name="dash_qa_courier">Courier Order</string>
+    <string name="dash_qa_courier_sub">Steadfast queue</string>
+    <string name="dash_qa_stock">Stock &amp; Khata</string>
+    <string name="dash_qa_stock_sub">Catalog &amp; Baki</string>
+    <string name="dash_qa_ai">AI Action</string>
+    <string name="dash_qa_ai_sub">Riko Gateway</string>
+    <string name="dash_recent_activity">Recent Memos</string>
+    <string name="dash_no_activity">No memos yet today. Tap New Memo to record your first sale.</string>
+    <string name="dash_reversed_badge">Reversed</string>
+    <string name="dash_active_badge">Active</string>
+    <string name="dash_walk_in_customer">Walk-in Customer</string>
+
+    <!-- Short Memo -->
+    <string name="memo_title">Short Memo</string>
+    <string name="memo_smart_paste">Smart Paste</string>
+    <string name="memo_smart_paste_empty">Clipboard is empty</string>
+    <string name="memo_smart_paste_applied">Extracted from clipboard</string>
+    <string name="memo_customer_name">Customer Name (required for Due)</string>
+    <string name="memo_customer_phone">Phone (01XXXXXXXXX)</string>
+    <string name="memo_party_due_chip">Current Baki: %1$s</string>
+    <string name="memo_clear_party">Clear</string>
+    <string name="memo_add_catalog_item">+ Catalog Item</string>
+    <string name="memo_add_custom_item">+ Quick Custom</string>
+    <string name="memo_pick_product">Select Catalog Product</string>
+    <string name="memo_search_products">Search product or SKU…</string>
+    <string name="memo_no_products_yet">No catalog products yet. Add products in Stock tab or use Quick Custom.</string>
+    <string name="memo_custom_item_title">Quick Custom Item</string>
+    <string name="memo_item_name">Item Name</string>
+    <string name="memo_qty">Quantity</string>
+    <string name="memo_sell_price">Unit Sell Price (৳)</string>
+    <string name="memo_buy_price_opt">Unit Cost (৳, optional)</string>
+    <string name="memo_add">Add</string>
+    <string name="memo_cancel">Cancel</string>
+    <string name="memo_discount">Discount (৳)</string>
+    <string name="memo_pay_cash">CASH</string>
+    <string name="memo_pay_due">DUE (BAKI)</string>
+    <string name="memo_pay_partial">PARTIAL</string>
+    <string name="memo_paid_now">Paid Now (৳)</string>
+    <string name="memo_channel_cash">Cash</string>
+    <string name="memo_channel_bkash">bKash</string>
+    <string name="memo_channel_nagad">Nagad</string>
+    <string name="memo_channel_bank">Bank</string>
+    <string name="memo_subtotal">Subtotal</string>
+    <string name="memo_total">Total Payable</string>
+    <string name="memo_paid">Paid</string>
+    <string name="memo_due">Due (Baki)</string>
+    <string name="memo_save_cta">Save Memo</string>
+    <string name="memo_saved_banner">Saved %1$s</string>
+    <string name="memo_recent_memos">Recent Memos (Tap for Reversal)</string>
+    <string name="memo_detail_title">Memo Details</string>
+    <string name="memo_reverse_cta">Reverse / Cancel Memo</string>
+    <string name="memo_reverse_confirm_title">Safe Reversal (No Hard Delete)</string>
+    <string name="memo_reverse_confirm_body">This marks the memo CANCELLED_REVERSED, restores catalog stock, and posts a compensating reversal ledger entry.</string>
+    <string name="memo_reverse_reason">Reason / Note (optional)</string>
+    <string name="memo_reverse_confirm_btn">Confirm Reversal</string>
+    <string name="memo_reverse_done">Memo reversed safely</string>
+    <string name="memo_items_empty_hint">Add a catalog item or quick custom item to start.</string>
+    <string name="memo_custom_tag">Custom</string>
+
+    <!-- Validation Errors -->
+    <string name="err_empty_items">Add at least one item to save memo.</string>
+    <string name="err_invalid_line">Check item name, quantity, and price.</string>
+    <string name="err_discount_too_large">Discount cannot exceed subtotal.</string>
+    <string name="err_partial_invalid">Partial paid amount must be greater than 0 and less than total.</string>
+    <string name="err_party_required">Customer name is required for Due / Partial memos.</string>
+    <string name="err_already_reversed">This memo has already been reversed.</string>
+    <string name="err_edit_locked">Staff edit window (15 min) expired. Ask Shop Owner.</string>
+    <string name="err_amount_invalid">Enter a valid amount greater than 0.</string>
+    <string name="err_name_required">Name cannot be empty.</string>
+    <string name="err_generic">Could not complete operation.</string>
+
+    <!-- Stock, Party Khata & Expenses -->
+    <string name="stock_title">Stock &amp; Hisab</string>
+    <string name="stock_tab_products">Stock</string>
+    <string name="stock_tab_parties">Party Khata</string>
+    <string name="stock_tab_expenses">Expenses</string>
+    <string name="stock_search_hint">Search product, category, or SKU…</string>
+    <string name="stock_cat_all">All</string>
+    <string name="stock_cat_chandeliers">Chandeliers</string>
+    <string name="stock_cat_lighting">Lighting</string>
+    <string name="stock_cat_events">Events</string>
+    <string name="stock_add_product">+ Product</string>
+    <string name="stock_edit_product">Edit Product</string>
+    <string name="stock_new_product">New Product</string>
+    <string name="stock_product_name">Product Name</string>
+    <string name="stock_category">Category (e.g. Chandeliers)</string>
+    <string name="stock_unit">Unit (pcs, box, set)</string>
+    <string name="stock_sku">SKU / Code (optional)</string>
+    <string name="stock_buy_price">Buy / Cost Price (৳)</string>
+    <string name="stock_sell_price">Sell Price (৳)</string>
+    <string name="stock_low_threshold">Low-Stock Alert Qty</string>
+    <string name="stock_opening_qty">Opening Stock Qty</string>
+    <string name="stock_save">Save</string>
+    <string name="stock_archive">Archive Product</string>
+    <string name="stock_in_stock">In Stock</string>
+    <string name="stock_low_stock">Low Stock</string>
+    <string name="stock_out_of_stock">Out of Stock</string>
+    <string name="stock_restock_btn">Restock / Adjust</string>
+    <string name="stock_delta_hint">Enter +qty to restock or -qty to reduce</string>
+    <string name="stock_total_sell_value">Sell Value</string>
+    <string name="stock_total_cost_value">Cost Value</string>
+    <string name="stock_items_count">%1$d items • %2$d low</string>
+    <string name="stock_empty">No products found. Tap + Product to add your catalog.</string>
+    <string name="stock_buy_sell_line">Buy %1$s • Sell %2$s</string>
+    <string name="stock_sell_only_line">Sell %1$s</string>
+
+    <!-- Party Khata -->
+    <string name="party_total_receivable">Total Party Receivable (Baki)</string>
+    <string name="party_filter_all">All</string>
+    <string name="party_filter_due">Has Due</string>
+    <string name="party_filter_vip">VIP &amp; Wholesale</string>
+    <string name="party_add">+ Party</string>
+    <string name="party_new">New Customer / Party</string>
+    <string name="party_edit">Party Details</string>
+    <string name="party_name">Party / Customer Name</string>
+    <string name="party_phone">Phone Number</string>
+    <string name="party_address">Address</string>
+    <string name="party_type_label">Party Classification</string>
+    <string name="party_type_walk_in">Walk-in</string>
+    <string name="party_type_online">Online</string>
+    <string name="party_type_vip">Decoration VIP</string>
+    <string name="party_type_wholesale">Wholesale</string>
+    <string name="party_vip_guard_note">VIP Trust Guard: Decoration VIP &amp; Wholesale parties are never sent automated courier cancellation SMS.</string>
+    <string name="party_collect_due">Collect Due</string>
+    <string name="party_collect_amount">Collection Amount (৳)</string>
+    <string name="party_note">Note (optional)</string>
+    <string name="party_ledger_history">Party Ledger History</string>
+    <string name="party_settled">Settled</string>
+    <string name="party_empty">No parties yet. Add VIP, wholesale, or regular customers here.</string>
+
+    <!-- Expenses -->
+    <string name="expense_today_total">Today\'s Total Expense</string>
+    <string name="expense_add">+ Record Expense</string>
+    <string name="expense_amount">Expense Amount (৳)</string>
+    <string name="expense_reason_hint">Expense note (e.g. Tea, Transport, Packing tape)</string>
+    <string name="expense_empty">No expenses recorded today.</string>
+
+    <!-- Courier Autopilot (Phase 2) -->
+    <string name="courier_title">Courier Autopilot</string>
+    <string name="courier_new_parcel">+ Parcel</string>
+    <string name="courier_api_setup">Steadfast API</string>
+    <string name="courier_mode_sandbox">SANDBOX MOCK</string>
+    <string name="courier_mode_live">STEADFAST LIVE</string>
+    <string name="courier_tab_pending">Pending (%1$d)</string>
+    <string name="courier_tab_ready">Ready (%1$d)</string>
+    <string name="courier_tab_booked">Booked (%1$d)</string>
+    <string name="courier_bulk_toggle">Bulk Dispatch</string>
+    <string name="courier_bulk_send">Bulk Send (%1$d) →</string>
+    <string name="courier_recipient_name">Recipient Name</string>
+    <string name="courier_recipient_phone">Recipient Phone (11 digits)</string>
+    <string name="courier_recipient_address">Full Delivery Address</string>
+    <string name="courier_item_desc">Item Description</string>
+    <string name="courier_cod_amount">COD Amount (৳)</string>
+    <string name="courier_advance_amount">Advance Required (৳, 0 if none)</string>
+    <string name="courier_advance_paid_now">Advance Already Paid</string>
+    <string name="courier_save_parcel">Save Parcel Order</string>
+    <string name="courier_adv_pending">Advance Pending</string>
+    <string name="courier_adv_paid">Advance Paid</string>
+    <string name="courier_adv_vip">VIP Waived</string>
+    <string name="courier_fraud_check">Check Fraud Risk</string>
+    <string name="courier_fraud_safe">%1$d%% Safe (%2$d/%3$d)</string>
+    <string name="courier_fraud_caution">%1$d%% Caution (%2$d/%3$d)</string>
+    <string name="courier_fraud_risk">%1$d%% High Risk (%2$d/%3$d)</string>
+    <string name="courier_step_advance">Advance</string>
+    <string name="courier_step_steadfast">Steadfast</string>
+    <string name="courier_step_delivered">Delivered</string>
+    <string name="courier_send_btn">Send to Steadfast →</string>
+    <string name="courier_verify_retry_btn">Verify &amp; Retry →</string>
+    <string name="courier_booked_btn">Booked • CID %1$s</string>
+    <string name="courier_mark_paid">Mark Paid</string>
+    <string name="courier_remind_sms">Remind SMS</string>
+    <string name="courier_refresh_status">Refresh Status</string>
+    <string name="courier_cooldown_notice">Status cached (60s Steadfast cooldown)</string>
+    <string name="courier_vip_sms_blocked">Skipped: VIP / Wholesale Trust Guard active</string>
+    <string name="courier_sms_queued">Reminder added to SIM SMS Queue</string>
+    <string name="courier_empty_tab">No parcels in this queue yet.</string>
+    <string name="courier_setup_title">Steadfast Merchant API Setup</string>
+    <string name="courier_api_key">Merchant Api-Key</string>
+    <string name="courier_secret_key">Merchant Secret-Key</string>
+    <string name="courier_sandbox_switch">Sandbox / Mock Mode (offline testing)</string>
+    <string name="courier_check_balance">Check Balance</string>
+    <string name="courier_pickup_btn">Request Pickup</string>
+    <string name="courier_balance_value">Steadfast Balance: ৳ %1$d</string>
+
+    <!-- Print & PDF (Phase 3) -->
+    <string name="print_thermal_btn">Thermal Print</string>
+    <string name="print_pdf_btn">Share PDF</string>
+    <string name="print_sms_btn">Send SMS</string>
+    <string name="print_done">Sent to Bluetooth printer</string>
+    <string name="print_failed">Printer error: check Bluetooth pairing in Settings</string>
+
+    <!-- Owner Tamper Alert -->
+    <string name="dash_tamper_alert">Security Alert: %1$d blocked staff edit attempt(s)</string>
+
+    <!-- AI Gateway Placeholder (Phase 5) -->
+    <string name="ai_title">Riko AI Gateway</string>
+    <string name="ai_phase_badge">Phase 5 • Riko Special Auth Key</string>
+    <string name="ai_phase_body">HMAC-verified AI Action Gateway with Risk-Tiered Permission Sheet (Before → After diff) and immutable AI Audit Log arrives in Phase 5.</string>
+
+    <!-- Analytics, Ops, Cloud & Settings (Phase 3 & 4) -->
+    <string name="more_title">Analytics, Cloud &amp; Ops</string>
+    <string name="more_tab_analytics">Analytics</string>
+    <string name="more_tab_ops">Ops &amp; Backup</string>
+    <string name="more_tab_cloud">Cloud &amp; Settings</string>
+    <string name="more_range_7d">7 Days</string>
+    <string name="more_range_30d">30 Days</string>
+    <string name="more_range_90d">90 Days</string>
+    <string name="more_chart_title">Sales vs Net Profit</string>
+    <string name="more_chart_sales_legend">Sales</string>
+    <string name="more_chart_profit_legend">Net Profit</string>
+    <string name="more_dead_stock_title">Dead Stock (0 sales in period)</string>
+    <string name="more_dead_stock_empty">No dead stock in this period.</string>
+    <string name="more_overdue_title">Overdue Parties (Baki)</string>
+    <string name="more_overdue_empty">No overdue parties right now.</string>
+
+    <string name="more_printer_section">Bluetooth ESC/POS Thermal Printer</string>
+    <string name="more_printer_58mm">58mm (384px)</string>
+    <string name="more_printer_80mm">80mm (576px)</string>
+    <string name="more_printer_mac">Printer MAC Address (or pick paired below)</string>
+    <string name="more_printer_scan">Refresh Paired Printers</string>
+    <string name="more_printer_save">Save Printer</string>
+
+    <string name="more_sms_queue_section">SIM SMS Queue Monitor</string>
+    <string name="more_sms_empty">No queued or recent SMS messages.</string>
+    <string name="more_sms_retry">Retry</string>
+    <string name="more_bulk_sms_url">Optional Bulk SMS HTTP URL (playStore)</string>
+    <string name="more_bulk_sms_key">Bulk SMS API Token</string>
+
+    <string name="more_backup_section">Backup &amp; Excel CSV Export</string>
+    <string name="more_export_csv">Export Excel CSV (UTF-8 BOM)</string>
+    <string name="more_export_json">Export Full JSON Backup</string>
+    <string name="more_import_json">Restore from JSON Backup File</string>
+    <string name="more_restore_success">Backup restored (%1$d memos, %2$d products)</string>
+    <string name="more_restore_failed">Invalid or corrupted backup JSON</string>
+
+    <string name="more_plan_section">Subscription Plan &amp; License</string>
+    <string name="more_plan_grace_badge">7-Day Offline Grace Active</string>
+    <string name="more_license_input">Riko License Key (RIKO-PRO-XXXXXX-XXXXXX)</string>
+    <string name="more_activate_btn">Activate License</string>
+    <string name="more_license_activated">Plan upgraded to %1$s</string>
+    <string name="more_license_invalid">Invalid license key for this shop</string>
+    <string name="more_free_zero_cloud_note">Free Plan runs 100% offline in Room (zero cloud calls). Upgrade to Premium for multi-device Supabase sync.</string>
+
+    <string name="more_cloud_section">Supabase Cloud Sync</string>
+    <string name="more_sb_url">Supabase Project URL</string>
+    <string name="more_sb_anon">Supabase Anon Key</string>
+    <string name="more_sb_email">Account Email</string>
+    <string name="more_sb_password">Password</string>
+    <string name="more_sb_signin">Sign In</string>
+    <string name="more_sb_signup">Sign Up</string>
+    <string name="more_sb_signout">Sign Out</string>
+    <string name="more_sync_now">Sync Now (%1$d pending)</string>
+    <string name="more_sync_result">Synced: pushed %1$d, pulled %2$d</string>
+
+    <string name="more_staff_section">Staff &amp; Anti-Theft Control</string>
+    <string name="more_staff_name">Member Name</string>
+    <string name="more_staff_email">Member User ID / Email</string>
+    <string name="more_staff_lock_mins">Edit Lock (mins)</string>
+    <string name="more_staff_add">+ Add Member</string>
+    <string name="more_staff_switch">Use Profile</string>
+    <string name="more_staff_active_now">Active</string>
+
+    <string name="more_language_section">App Language</string>
+    <string name="more_lang_bn">বাংলা</string>
+    <string name="more_lang_en">English</string>
+    <string name="more_shop_section">Shop Profile &amp; Cutoff</string>
+    <string name="more_shop_name">Shop Name</string>
+    <string name="more_shop_phone">Shop Phone</string>
+    <string name="more_shop_address">Shop Address</string>
+    <string name="more_cutoff_time">Daily Courier Cutoff (HH:mm)</string>
+    <string name="more_save_shop">Save Shop Settings</string>
+    <string name="more_shop_saved">Shop settings updated</string>
+    <string name="more_build_info">Build Info</string>
 </resources>

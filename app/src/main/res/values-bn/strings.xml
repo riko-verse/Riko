@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">হিসাব বুক</string>
+    <string name="default_shop_name">আমার দোকান</string>
+    <string name="role_owner">মালিক</string>
+    <string name="role_admin">অ্যাডমিন</string>
+    <string name="role_staff">স্টাফ</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">হোম</string>
+    <string name="nav_memo">মেমো</string>
+    <string name="nav_courier">কুরিয়ার</string>
+    <string name="nav_stock">স্টক ও খাতা</string>
+    <string name="nav_ai">রিকো AI</string>
+    <string name="nav_more">সেটিংস</string>
+
+    <!-- Dashboard -->
+    <string name="dash_local_ready">অফলাইন চালু</string>
+    <string name="dash_today_sales">আজকের বিক্রি</string>
+    <string name="dash_net_profit">নিট লাভ</string>
+    <string name="dash_cash_in_hand">ক্যাশ ব্যালেন্স</string>
+    <string name="dash_total_due">মোট বাকি পাওনা</string>
+    <string name="dash_today_expense">আজকের খরচ</string>
+    <string name="dash_cutoff_banner">%1$dটি অ্যাডভান্স বাকি • কাটঅফ %2$s</string>
+    <string name="dash_quick_actions">দ্রুত কাজ</string>
+    <string name="dash_qa_new_memo">নতুন মেমো</string>
+    <string name="dash_qa_new_memo_sub">১০ সেকেন্ডে এন্ট্রি</string>
+    <string name="dash_qa_courier">কুরিয়ার অর্ডার</string>
+    <string name="dash_qa_courier_sub">Steadfast পার্সেল</string>
+    <string name="dash_qa_stock">স্টক ও বাকি খাতা</string>
+    <string name="dash_qa_stock_sub">পণ্য, পার্টি ও খরচ</string>
+    <string name="dash_qa_ai">AI কমান্ড</string>
+    <string name="dash_qa_ai_sub">Riko Gateway</string>
+    <string name="dash_recent_activity">সাম্প্রতিক মেমো</string>
+    <string name="dash_no_activity">আজ এখনো কোনো মেমো হয়নি। প্রথম বিক্রি তুলতে নতুন মেমো চাপুন।</string>
+    <string name="dash_reversed_badge">বাতিল (রিভার্সড)</string>
+    <string name="dash_active_badge">সক্রিয়</string>
+    <string name="dash_walk_in_customer">নগদ ক্রেতা</string>
+
+    <!-- Short Memo -->
+    <string name="memo_title">শর্ট মেমো</string>
+    <string name="memo_smart_paste">স্মার্ট পেস্ট</string>
+    <string name="memo_smart_paste_empty">ক্লিপবোর্ডে কোনো টেক্সট নেই</string>
+    <string name="memo_smart_paste_applied">ক্লিপবোর্ড থেকে বসানো হয়েছে</string>
+    <string name="memo_customer_name">ক্রেতার নাম (বাকির জন্য আবশ্যক)</string>
+    <string name="memo_customer_phone">মোবাইল (01XXXXXXXXX)</string>
+    <string name="memo_party_due_chip">পূর্বের বাকি: %1$s</string>
+    <string name="memo_clear_party">মুছুন</string>
+    <string name="memo_add_catalog_item">+ স্টক থেকে পণ্য</string>
+    <string name="memo_add_custom_item">+ কুইক কাস্টম</string>
+    <string name="memo_pick_product">ক্যাটালগ পণ্য বাছুন</string>
+    <string name="memo_search_products">পণ্যের নাম বা কোড খুঁজুন…</string>
+    <string name="memo_no_products_yet">স্টকে এখনো কোনো পণ্য নেই। স্টক ট্যাবে যোগ করুন অথবা কুইক কাস্টম ব্যবহার করুন।</string>
+    <string name="memo_custom_item_title">কুইক কাস্টম আইটেম</string>
+    <string name="memo_item_name">পণ্যের নাম</string>
+    <string name="memo_qty">পরিমাণ</string>
+    <string name="memo_sell_price">বিক্রয় দর (৳)</string>
+    <string name="memo_buy_price_opt">ক্রয় দর (৳, ঐচ্ছিক)</string>
+    <string name="memo_add">যোগ করুন</string>
+    <string name="memo_cancel">বাতিল</string>
+    <string name="memo_discount">ছাড় / ডিসকাউন্ট (৳)</string>
+    <string name="memo_pay_cash">নগদ (CASH)</string>
+    <string name="memo_pay_due">বাকি (DUE)</string>
+    <string name="memo_pay_partial">আংশিক</string>
+    <string name="memo_paid_now">এখন জমা (৳)</string>
+    <string name="memo_channel_cash">ক্যাশ</string>
+    <string name="memo_channel_bkash">বিকাশ</string>
+    <string name="memo_channel_nagad">নগদ</string>
+    <string name="memo_channel_bank">ব্যাংক</string>
+    <string name="memo_subtotal">সাবটোটাল</string>
+    <string name="memo_total">মোট বিল</string>
+    <string name="memo_paid">জমা</string>
+    <string name="memo_due">বাকি</string>
+    <string name="memo_save_cta">মেমো সেভ করুন</string>
+    <string name="memo_saved_banner">%1$s সেভ হয়েছে</string>
+    <string name="memo_recent_memos">সাম্প্রতিক মেমো (বিস্তারিত ও রিভার্সাল)</string>
+    <string name="memo_detail_title">মেমোর বিবরণ</string>
+    <string name="memo_reverse_cta">মেমো রিভার্স / বাতিল করুন</string>
+    <string name="memo_reverse_confirm_title">সেফ রিভার্সাল (ডাটা মুছবে না)</string>
+    <string name="memo_reverse_confirm_body">মেমোটি CANCELLED_REVERSED হবে, পণ্যের স্টক ফেরত যোগ হবে এবং খাতায় বিপরীত রিভার্সাল এন্ট্রি বসবে।</string>
+    <string name="memo_reverse_reason">কারণ / নোট (ঐচ্ছিক)</string>
+    <string name="memo_reverse_confirm_btn">রিভার্সাল নিশ্চিত করুন</string>
+    <string name="memo_reverse_done">মেমো নিরাপদে রিভার্স হয়েছে</string>
+    <string name="memo_items_empty_hint">মেমো শুরু করতে স্টক থেকে পণ্য বা কুইক কাস্টম আইটেম যোগ করুন।</string>
+    <string name="memo_custom_tag">কাস্টম</string>
+
+    <!-- Validation Errors -->
+    <string name="err_empty_items">মেমো সেভ করতে অন্তত একটি পণ্য যোগ করুন।</string>
+    <string name="err_invalid_line">পণ্যের নাম, পরিমাণ ও দর ঠিক করুন।</string>
+    <string name="err_discount_too_large">ডিসকাউন্ট সাবটোটালের বেশি হতে পারবে না।</string>
+    <string name="err_partial_invalid">আংশিক জমা ০-এর বেশি এবং মোট বিলের কম হতে হবে।</string>
+    <string name="err_party_required">বাকি বা আংশিক মেমোর জন্য ক্রেতার নাম আবশ্যক।</string>
+    <string name="err_already_reversed">এই মেমো ইতিমধ্যে রিভার্স করা হয়েছে।</string>
+    <string name="err_edit_locked">স্টাফের ১৫ মিনিটের সময়সীমা শেষ। মালিকের অনুমতি নিন।</string>
+    <string name="err_amount_invalid">০-এর বেশি সঠিক টাকার পরিমাণ দিন।</string>
+    <string name="err_name_required">নাম খালি রাখা যাবে না।</string>
+    <string name="err_generic">কাজটি সম্পন্ন করা যায়নি।</string>
+
+    <!-- Stock, Party Khata & Expenses -->
+    <string name="stock_title">স্টক ও হিসাব</string>
+    <string name="stock_tab_products">স্টক</string>
+    <string name="stock_tab_parties">বাকি খাতা</string>
+    <string name="stock_tab_expenses">খরচ</string>
+    <string name="stock_search_hint">পণ্য, ক্যাটাগরি বা কোড খুঁজুন…</string>
+    <string name="stock_cat_all">সব</string>
+    <string name="stock_cat_chandeliers">ঝাড়বাতি</string>
+    <string name="stock_cat_lighting">লাইটিং</string>
+    <string name="stock_cat_events">ইভেন্ট</string>
+    <string name="stock_add_product">+ নতুন পণ্য</string>
+    <string name="stock_edit_product">পণ্য সম্পাদনা</string>
+    <string name="stock_new_product">নতুন পণ্য যোগ</string>
+    <string name="stock_product_name">পণ্যের নাম</string>
+    <string name="stock_category">ক্যাটাগরি (যেমন: ঝাড়বাতি)</string>
+    <string name="stock_unit">একক (pcs, box, set)</string>
+    <string name="stock_sku">SKU / কোড (ঐচ্ছিক)</string>
+    <string name="stock_buy_price">ক্রয় মূল্য (৳)</string>
+    <string name="stock_sell_price">বিক্রয় মূল্য (৳)</string>
+    <string name="stock_low_threshold">লো-স্টক অ্যালার্ট সংখ্যা</string>
+    <string name="stock_opening_qty">শুরুর স্টক সংখ্যা</string>
+    <string name="stock_save">সেভ করুন</string>
+    <string name="stock_archive">আর্কাইভ করুন</string>
+    <string name="stock_in_stock">স্টক আছে</string>
+    <string name="stock_low_stock">স্টক কম</string>
+    <string name="stock_out_of_stock">স্টক শেষ</string>
+    <string name="stock_restock_btn">রিস্টক / সমন্বয়</string>
+    <string name="stock_delta_hint">বাড়াতে +সংখ্যা বা কমাতে -সংখ্যা দিন</string>
+    <string name="stock_total_sell_value">বিক্রয় মূল্যমান</string>
+    <string name="stock_total_cost_value">ক্রয় মূল্যমান</string>
+    <string name="stock_items_count">%1$dটি পণ্য • %2$dটি কম</string>
+    <string name="stock_empty">কোনো পণ্য পাওয়া যায়নি। + নতুন পণ্য চেপে ক্যাটালগ তৈরি করুন।</string>
+    <string name="stock_buy_sell_line">ক্রয় %1$s • বিক্রয় %2$s</string>
+    <string name="stock_sell_only_line">বিক্রয় %1$s</string>
+
+    <!-- Party Khata -->
+    <string name="party_total_receivable">পার্টি থেকে মোট বাকি পাওনা</string>
+    <string name="party_filter_all">সবাই</string>
+    <string name="party_filter_due">বাকি আছে</string>
+    <string name="party_filter_vip">VIP ও পাইকারি</string>
+    <string name="party_add">+ পার্টি</string>
+    <string name="party_new">নতুন পার্টি / ক্রেতা</string>
+    <string name="party_edit">পার্টির তথ্য</string>
+    <string name="party_name">পার্টি / ক্রেতার নাম</string>
+    <string name="party_phone">মোবাইল নম্বর</string>
+    <string name="party_address">ঠিকানা</string>
+    <string name="party_type_label">পার্টির ধরন</string>
+    <string name="party_type_walk_in">সাধারণ ক্রেতা</string>
+    <string name="party_type_online">অনলাইন</string>
+    <string name="party_type_vip">ডেকোরেশন VIP</string>
+    <string name="party_type_wholesale">পাইকারি (Wholesale)</string>
+    <string name="party_vip_guard_note">VIP ট্রাস্ট গার্ড: ডেকোরেশন VIP ও পাইকারি পার্টিতে কখনোই অটো অর্ডার বাতিলের SMS যাবে না।</string>
+    <string name="party_collect_due">বাকি আদায়</string>
+    <string name="party_collect_amount">আদায়ের পরিমাণ (৳)</string>
+    <string name="party_note">নোট (ঐচ্ছিক)</string>
+    <string name="party_ledger_history">পার্টির লেনদেন খাতা</string>
+    <string name="party_settled">পরিশোধিত</string>
+    <string name="party_empty">এখনো কোনো পার্টি নেই। নিয়মিত, পাইকারি বা VIP পার্টি যোগ করুন।</string>
+
+    <!-- Expenses -->
+    <string name="expense_today_total">আজকের মোট খরচ</string>
+    <string name="expense_add">+ খরচ লিখুন</string>
+    <string name="expense_amount">খরচের পরিমাণ (৳)</string>
+    <string name="expense_reason_hint">খরচের বিবরণ (যেমন: চা-নাস্তা, ভ্যান ভাড়া, প্যাকিং টেপ)</string>
+    <string name="expense_empty">আজ এখনো কোনো খরচ লেখা হয়নি।</string>
+
+    <!-- Courier Autopilot (Phase 2) -->
+    <string name="courier_title">কুরিয়ার অটোপাইলট</string>
+    <string name="courier_new_parcel">+ পার্সেল</string>
+    <string name="courier_api_setup">Steadfast API</string>
+    <string name="courier_mode_sandbox">স্যান্ডবক্স মক</string>
+    <string name="courier_mode_live">STEADFAST লাইভ</string>
+    <string name="courier_tab_pending">পেন্ডিং (%1$d)</string>
+    <string name="courier_tab_ready">রেডি (%1$d)</string>
+    <string name="courier_tab_booked">বুকড (%1$d)</string>
+    <string name="courier_bulk_toggle">বাল্ক ডিসপ্যাচ</string>
+    <string name="courier_bulk_send">একসাথে পাঠান (%1$d) →</string>
+    <string name="courier_recipient_name">প্রাপকের নাম</string>
+    <string name="courier_recipient_phone">প্রাপকের মোবাইল (১১ ডিজিট)</string>
+    <string name="courier_recipient_address">ডেলিভারির পূর্ণ ঠিকানা</string>
+    <string name="courier_item_desc">পণ্যের বিবরণ</string>
+    <string name="courier_cod_amount">COD টাকার পরিমাণ (৳)</string>
+    <string name="courier_advance_amount">অ্যাডভান্স প্রয়োজন (৳, না থাকলে ০)</string>
+    <string name="courier_advance_paid_now">অ্যাডভান্স ইতিমধ্যে পরিশোধিত</string>
+    <string name="courier_save_parcel">পার্সেল সেভ করুন</string>
+    <string name="courier_adv_pending">অ্যাডভান্স বাকি</string>
+    <string name="courier_adv_paid">অ্যাডভান্স পেইড</string>
+    <string name="courier_adv_vip">VIP ছাড়</string>
+    <string name="courier_fraud_check">ফ্রড স্কোর দেখুন</string>
+    <string name="courier_fraud_safe">%1$d%% নিরাপদ (%2$d/%3$d)</string>
+    <string name="courier_fraud_caution">%1$d%% সতর্ক (%2$d/%3$d)</string>
+    <string name="courier_fraud_risk">%1$d%% ঝুঁকিপূর্ণ (%2$d/%3$d)</string>
+    <string name="courier_step_advance">অ্যাডভান্স</string>
+    <string name="courier_step_steadfast">Steadfast</string>
+    <string name="courier_step_delivered">ডেলিভারড</string>
+    <string name="courier_send_btn">Steadfast-এ পাঠান →</string>
+    <string name="courier_verify_retry_btn">যাচাই ও পুনরায় চেষ্টা →</string>
+    <string name="courier_booked_btn">বুকড • CID %1$s</string>
+    <string name="courier_mark_paid">পেইড মার্ক</string>
+    <string name="courier_remind_sms">রিমাইন্ড SMS</string>
+    <string name="courier_refresh_status">স্ট্যাটাস রিফ্রেশ</string>
+    <string name="courier_cooldown_notice">স্ট্যাটাস ক্যাশড (৬০ সেকেন্ড কুলডাউন)</string>
+    <string name="courier_vip_sms_blocked">বাতিল: VIP / পাইকারি পার্টিতে অটো ওয়ার্নিং SMS বন্ধ</string>
+    <string name="courier_sms_queued">রিমাইন্ডার SIM SMS কিউতে যোগ হয়েছে</string>
+    <string name="courier_empty_tab">এই তালিকায় এখনো কোনো পার্সেল নেই।</string>
+    <string name="courier_setup_title">Steadfast মার্চেন্ট API সেটআপ</string>
+    <string name="courier_api_key">মার্চেন্ট Api-Key</string>
+    <string name="courier_secret_key">মার্চেন্ট Secret-Key</string>
+    <string name="courier_sandbox_switch">স্যান্ডবক্স / মক মোড (অফলাইন টেস্ট)</string>
+    <string name="courier_check_balance">ব্যালেন্স দেখুন</string>
+    <string name="courier_pickup_btn">পিকআপ রিকোয়েস্ট</string>
+    <string name="courier_balance_value">Steadfast ব্যালেন্স: ৳ %1$d</string>
+
+    <!-- Print & PDF (Phase 3) -->
+    <string name="print_thermal_btn">থার্মাল প্রিন্ট</string>
+    <string name="print_pdf_btn">PDF শেয়ার</string>
+    <string name="print_sms_btn">SMS পাঠান</string>
+    <string name="print_done">ব্লুটুথ প্রিন্টারে পাঠানো হয়েছে</string>
+    <string name="print_failed">প্রিন্টার ত্রুটি: সেটিংসে ব্লুটুথ পেয়ারিং চেক করুন</string>
+
+    <!-- Owner Tamper Alert -->
+    <string name="dash_tamper_alert">নিরাপত্তা সতর্কতা: স্টাফের %1$dটি লকড মেমো পরিবর্তনের চেষ্টা ব্লক হয়েছে</string>
+
+    <!-- AI Gateway Placeholder (Phase 5) -->
+    <string name="ai_title">রিকো AI গেটওয়ে</string>
+    <string name="ai_phase_badge">ফেজ ৫ • Riko Special Auth Key</string>
+    <string name="ai_phase_body">HMAC সুরক্ষিত AI অ্যাকশন গেটওয়ে, Before → After ডিফ অনুমোদন শিট এবং অপরিবর্তনীয় AI অডিট লগ ফেজ ৫-এ যুক্ত হবে।</string>
+
+    <!-- Analytics, Ops, Cloud & Settings (Phase 3 & 4) -->
+    <string name="more_title">বিশ্লেষণ, ক্লাউড ও সেটিংস</string>
+    <string name="more_tab_analytics">বিশ্লেষণ</string>
+    <string name="more_tab_ops">প্রিন্ট ও ব্যাকআপ</string>
+    <string name="more_tab_cloud">ক্লাউড ও স্টাফ</string>
+    <string name="more_range_7d">৭ দিন</string>
+    <string name="more_range_30d">৩০ দিন</string>
+    <string name="more_range_90d">৯০ দিন</string>
+    <string name="more_chart_title">বিক্রি বনাম নিট লাভ</string>
+    <string name="more_chart_sales_legend">বিক্রি</string>
+    <string name="more_chart_profit_legend">নিট লাভ</string>
+    <string name="more_dead_stock_title">ডেড-স্টক (এই সময়ে ০ বিক্রি)</string>
+    <string name="more_dead_stock_empty">এই সময়ে কোনো ডেড-স্টক নেই।</string>
+    <string name="more_overdue_title">বকেয়া পার্টি (বাকি খাতা)</string>
+    <string name="more_overdue_empty">এখন কোনো বকেয়া পার্টি নেই।</string>
+
+    <string name="more_printer_section">ব্লুটুথ ESC/POS থার্মাল প্রিন্টার</string>
+    <string name="more_printer_58mm">৫৮ মিমি (384px)</string>
+    <string name="more_printer_80mm">৮০ মিমি (576px)</string>
+    <string name="more_printer_mac">প্রিন্টার MAC অ্যাড্রেস (অথবা নিচে পেয়ারড তালিকা থেকে বাছুন)</string>
+    <string name="more_printer_scan">পেয়ারড প্রিন্টার খুঁজুন</string>
+    <string name="more_printer_save">প্রিন্টার সেভ করুন</string>
+
+    <string name="more_sms_queue_section">SIM SMS কিউ মনিটর</string>
+    <string name="more_sms_empty">কিউতে কোনো SMS নেই।</string>
+    <string name="more_sms_retry">পুনরায় পাঠান</string>
+    <string name="more_bulk_sms_url">ঐচ্ছিক Bulk SMS HTTP URL (playStore)</string>
+    <string name="more_bulk_sms_key">Bulk SMS API টোকেন</string>
+
+    <string name="more_backup_section">ব্যাকআপ ও এক্সেল CSV এক্সপোর্ট</string>
+    <string name="more_export_csv">এক্সেল CSV এক্সপোর্ট (UTF-8 BOM)</string>
+    <string name="more_export_json">পূর্ণ JSON ব্যাকআপ এক্সপোর্ট</string>
+    <string name="more_import_json">JSON ব্যাকআপ ফাইল থেকে রিস্টোর</string>
+    <string name="more_restore_success">ব্যাকআপ রিস্টোর সম্পন্ন (%1$dটি মেমো, %2$dটি পণ্য)</string>
+    <string name="more_restore_failed">ব্যাকআপ JSON ফাইলটি সঠিক নয়</string>
+
+    <string name="more_plan_section">সাবস্ক্রিপশন প্ল্যান ও লাইসেন্স</string>
+    <string name="more_plan_grace_badge">৭ দিনের অফলাইন গ্রেস চালু</string>
+    <string name="more_license_input">Riko লাইসেন্স কী (RIKO-PRO-XXXXXX-XXXXXX)</string>
+    <string name="more_activate_btn">লাইসেন্স অ্যাক্টিভেট</string>
+    <string name="more_license_activated">%1$s প্ল্যান চালু হয়েছে</string>
+    <string name="more_license_invalid">এই দোকানের জন্য লাইসেন্স কী সঠিক নয়</string>
+    <string name="more_free_zero_cloud_note">ফ্রি প্ল্যান ১০০% অফলাইনে চলে (সার্ভারে ০ কল)। মাল্টি-ডিভাইস সিঙ্কের জন্য প্রিমিয়াম চালু করুন।</string>
+
+    <string name="more_cloud_section">Supabase ক্লাউড সিঙ্ক</string>
+    <string name="more_sb_url">Supabase প্রজেক্ট URL</string>
+    <string name="more_sb_anon">Supabase Anon Key</string>
+    <string name="more_sb_email">ইমেইল</string>
+    <string name="more_sb_password">পাসওয়ার্ড</string>
+    <string name="more_sb_signin">সাইন ইন</string>
+    <string name="more_sb_signup">সাইন আপ</string>
+    <string name="more_sb_signout">সাইন আউট</string>
+    <string name="more_sync_now">এখনই সিঙ্ক করুন (%1$d বাকি)</string>
+    <string name="more_sync_result">সিঙ্ক সম্পন্ন: পুশ %1$d, পুল %2$d</string>
+
+    <string name="more_staff_section">স্টাফ ও অ্যান্টি-থেফট কন্ট্রোল</string>
+    <string name="more_staff_name">স্টাফের নাম</string>
+    <string name="more_staff_email">স্টাফের User ID / ইমেইল</string>
+    <string name="more_staff_lock_mins">এডিট লক (মিনিট)</string>
+    <string name="more_staff_add">+ সদস্য যোগ</string>
+    <string name="more_staff_switch">প্রোফাইল চালু</string>
+    <string name="more_staff_active_now">চালু আছে</string>
+
+    <string name="more_language_section">অ্যাপের ভাষা (Language)</string>
+    <string name="more_lang_bn">বাংলা</string>
+    <string name="more_lang_en">English</string>
+    <string name="more_shop_section">দোকানের তথ্য ও কাটঅফ সময়</string>
+    <string name="more_shop_name">দোকানের নাম</string>
+    <string name="more_shop_phone">দোকানের মোবাইল</string>
+    <string name="more_shop_address">দোকানের ঠিকানা</string>
+    <string name="more_cutoff_time">দৈনিক কুরিয়ার কাটঅফ (HH:mm)</string>
+    <string name="more_save_shop">সেটিংস সেভ করুন</string>
+    <string name="more_shop_saved">দোকানের তথ্য আপডেট হয়েছে</string>
+    <string name="more_build_info">বিল্ড তথ্য</string>
+</resources>

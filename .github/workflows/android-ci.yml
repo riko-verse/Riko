@@ -1,0 +1,64 @@
+name: Android CI
+
+on:
+  push:
+    branches: [ "**" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build & Test (directPro + playStore)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure gradlew is executable
+        run: chmod +x ./gradlew
+
+      - name: Run Unit Tests (directPro & playStore)
+        run: ./gradlew testDirectProDebugUnitTest testPlayStoreDebugUnitTest --stacktrace
+
+      - name: Assemble Debug APKs (directPro & playStore)
+        run: ./gradlew assembleDirectProDebug assemblePlayStoreDebug --stacktrace
+
+      - name: Upload directPro Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: hisab-book-directPro-debug-apk
+          path: app/build/outputs/apk/directPro/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload playStore Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: hisab-book-playStore-debug-apk
+          path: app/build/outputs/apk/playStore/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Unit Test Reports (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: app/build/reports/tests/
+          if-no-files-found: ignore

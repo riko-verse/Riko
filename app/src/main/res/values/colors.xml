@@ -1,4 +1,7 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="icon_background">#18132B</color>
+    <color name="bg_canvas">#FFF8FAFC</color>
+    <color name="surface_card">#FFFFFFFF</color>
+    <color name="primary_action">#FF0284C7</color>
+    <color name="sky_soft_tint">#FFE0F2FE</color>
 </resources>

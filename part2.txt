@@ -1,0 +1,625 @@
+# ==============================================================================
+# INTERACTIVE WIDGETS
+# ==============================================================================
+
+function Read-LineEx {
+    param(
+        [string]$Prompt,
+        [string]$Default = '',
+        [switch]$Path,
+        [switch]$Required,
+        [scriptblock]$Validate = $null,
+        [string]$Hint = ''
+    )
+    $w = Get-UiWidth
+    if ($Hint) { [Console]::WriteLine((Fit-Ansi "$G  ${C_MUTED}$Hint${RESET}" $w)) }
+    $label = "$G  ${C_CYAN}▸${RESET} ${C_WHITE}$Prompt${RESET} ${C_MUTED}:${RESET} "
+    $labelLen = Vis-Len $label
+    $buf = New-Object System.Text.StringBuilder
+    [void]$buf.Append($Default)
+    $pos = $buf.Length
+    $view = 0
+    $tabList = $null
+    $tabIdx = 0
+    [Console]::CursorVisible = $true
+    while ($true) {
+        $avail = [Math]::Max(10, $w - $labelLen - 1)
+        if ($pos -lt $view) { $view = $pos }
+        if ($pos -ge ($view + $avail)) { $view = $pos - $avail + 1 }
+        $text = $buf.ToString()
+        $shown = $text.Substring($view, [Math]::Min($avail, $text.Length - $view))
+        [Console]::Write("`r$E[2K$label$shown")
+        try { [Console]::CursorLeft = [Math]::Min($w, $labelLen + $pos - $view) } catch {}
+
+        $k = [Console]::ReadKey($true)
+        $key = $k.Key
+        if ($key -ne 'Tab') { $tabList = $null }
+
+        if ($key -eq 'Enter') {
+            $val = $buf.ToString().Trim()
+            if ($Path) { $val = Clean-UserPath $val }
+            if (-not $val -and $Required) {
+                [Console]::WriteLine('')
+                [Console]::WriteLine((Fit-Ansi "$G  ${C_AMBER}▲ A value is required.${RESET}" $w))
+                continue
+            }
+            if ($Validate -and $val) {
+                $verr = & $Validate $val
+                if ($verr) {
+                    [Console]::WriteLine('')
+                    [Console]::WriteLine((Fit-Ansi "$G  ${C_AMBER}▲ $verr${RESET}" $w))
+                    continue
+                }
+            }
+            [Console]::WriteLine('')
+            return $val
+        }
+        elseif ($key -eq 'Escape') { [Console]::WriteLine(''); return $null }
+        elseif ($key -eq 'Backspace') { if ($pos -gt 0) { [void]$buf.Remove($pos - 1, 1); $pos-- } }
+        elseif ($key -eq 'Delete') { if ($pos -lt $buf.Length) { [void]$buf.Remove($pos, 1) } }
+        elseif ($key -eq 'LeftArrow') { if ($pos -gt 0) { $pos-- } }
+        elseif ($key -eq 'RightArrow') { if ($pos -lt $buf.Length) { $pos++ } }
+        elseif ($key -eq 'Home') { $pos = 0 }
+        elseif ($key -eq 'End') { $pos = $buf.Length }
+        elseif ($key -eq 'Tab' -and $Path) {
+            if ($null -eq $tabList) {
+                $b = $buf.ToString().Trim().Trim('"')
+                if ($b.StartsWith('~')) { $b = Join-Path $env:USERPROFILE $b.Substring(1).TrimStart('\', '/') }
+                $dirPart = ''
+                $leaf = ''
+                if ($b -match '[\\/]$') { $dirPart = $b }
+                else {
+                    $dirPart = [IO.Path]::GetDirectoryName($b)
+                    $leaf = [IO.Path]::GetFileName($b)
+                    if ($null -eq $dirPart) { $dirPart = '' }
+                }
+                $searchDir = $dirPart
+                if (-not $searchDir) { $searchDir = (Get-Location).Path }
+                $tabList = @()
+                try {
+                    foreach ($ent in [IO.Directory]::GetFileSystemEntries($searchDir, "$leaf*")) {
+                        $nm = [IO.Path]::GetFileName($ent)
+                        $full = $nm
+                        if ($dirPart) { $full = Join-Path $dirPart $nm }
+                        if (Test-Path -LiteralPath $ent -PathType Container) { $full += '\' }
+                        $tabList += $full
+                    }
+                } catch {}
+                $tabList = @($tabList | Sort-Object)
+                $tabIdx = 0
+            }
+            if ($tabList.Count -gt 0) {
+                if ($k.Modifiers -band [ConsoleModifiers]::Shift) { $tabIdx = ($tabIdx - 1 + $tabList.Count) % $tabList.Count }
+                [void]$buf.Clear()
+                [void]$buf.Append($tabList[$tabIdx])
+                $pos = $buf.Length
+                if (-not ($k.Modifiers -band [ConsoleModifiers]::Shift)) { $tabIdx = ($tabIdx + 1) % $tabList.Count }
+            }
+        }
+        elseif (($k.Modifiers -band [ConsoleModifiers]::Control) -and $key -eq 'U') { [void]$buf.Clear(); $pos = 0 }
+        else {
+            $ch = $k.KeyChar
+            if ($ch -ne [char]0 -and -not [char]::IsControl($ch)) {
+                [void]$buf.Insert($pos, [string]$ch)
+                $pos++
+            }
+        }
+    }
+}
+
+function Read-Secret([string]$Prompt) {
+    $w = Get-UiWidth
+    [Console]::Write((Fit-Ansi "$G  ${C_CYAN}▸${RESET} ${C_WHITE}$Prompt${RESET} ${C_MUTED}(hidden):${RESET} " $w))
+    $sb = New-Object System.Text.StringBuilder
+    while ($true) {
+        $k = [Console]::ReadKey($true)
+        if ($k.Key -eq 'Enter') { [Console]::WriteLine(''); return $sb.ToString() }
+        if ($k.Key -eq 'Escape') { [Console]::WriteLine(''); return $null }
+        if ($k.Key -eq 'Backspace') {
+            if ($sb.Length -gt 0) { [void]$sb.Remove($sb.Length - 1, 1); [Console]::Write("`b `b") }
+            continue
+        }
+        if ($k.KeyChar -ne [char]0 -and -not [char]::IsControl($k.KeyChar)) {
+            [void]$sb.Append($k.KeyChar)
+            [Console]::Write('*')
+        }
+    }
+}
+
+function Confirm-Action([string]$Msg, [bool]$Default = $true) {
+    $hint = 'Y/n'
+    if (-not $Default) { $hint = 'y/N' }
+    [Console]::CursorVisible = $false
+    [Console]::Write((Fit-Ansi "$G  ${BOLD}${C_AMBER}?${RESET} ${BOLD}${C_WHITE}$Msg${RESET} ${C_SLATE}[$hint]${RESET} " (Get-UiWidth)))
+    $res = $Default
+    while ($true) {
+        $k = [Console]::ReadKey($true)
+        if ($k.Key -eq 'Enter') { break }
+        if ($k.Key -eq 'Escape') { $res = $false; break }
+        $c = "$($k.KeyChar)".ToUpper()
+        if ($c -eq 'Y') { $res = $true; break }
+        if ($c -eq 'N') { $res = $false; break }
+    }
+    if ($res) { $ans = "${C_EMERALD}yes${RESET}" } else { $ans = "${C_CRIMSON}no${RESET}" }
+    [Console]::WriteLine($ans)
+    [Console]::CursorVisible = $true
+    return $res
+}
+
+function Ask-Choice {
+    param([string]$Prompt, [string[]]$Options, [int]$Default = 0)
+    $n = $Options.Count
+    $cur = [Math]::Max(0, [Math]::Min($Default, $n - 1))
+    $w = Get-UiWidth
+    [Console]::CursorVisible = $false
+    [Console]::WriteLine((Fit-Ansi "$G  ${BOLD}${C_AMBER}?${RESET} ${BOLD}${C_WHITE}$Prompt${RESET}" $w))
+    $first = $true
+    $result = -2
+    while ($result -eq -2) {
+        if (-not $first) { [Console]::Write("$E[${n}A") }
+        $first = $false
+        for ($i = 0; $i -lt $n; $i++) {
+            $isCur = ($i -eq $cur)
+            $num = $i + 1
+            if ($isCur) { $ln = "$G ${BG_ROW}  ${BOLD}${C_CYAN}▸ $num${RESET}${BG_ROW} ${BOLD}${C_WHITE}$($Options[$i])${RESET}" }
+            else        { $ln = "$G    ${C_MUTED}$num${RESET} ${C_SILVER}$($Options[$i])${RESET}" }
+            [Console]::WriteLine("$E[2K" + (Fit-Ansi $ln $w))
+        }
+        $k = [Console]::ReadKey($true)
+        switch ($k.Key) {
+            'UpArrow'   { if ($cur -gt 0) { $cur-- } else { $cur = $n - 1 } }
+            'DownArrow' { if ($cur -lt ($n - 1)) { $cur++ } else { $cur = 0 } }
+            'Home'      { $cur = 0 }
+            'End'       { $cur = $n - 1 }
+            'Enter'     { $result = $cur }
+            'Escape'    { $result = -1 }
+            default {
+                $d = 0
+                if ([int]::TryParse("$($k.KeyChar)", [ref]$d) -and $d -ge 1 -and $d -le $n) { $result = $d - 1 }
+            }
+        }
+    }
+    # collapse the widget into a single summary line
+    [Console]::Write("$E[$($n + 1)A$E[J")
+    if ($result -ge 0) {
+        [Console]::WriteLine((Fit-Ansi "$G  ${C_EMERALD}✓${RESET} ${C_SLATE}$Prompt${RESET} ${C_MUTED}▸${RESET} ${BOLD}${C_WHITE}$($Options[$result])${RESET}" $w))
+    } else {
+        [Console]::WriteLine((Fit-Ansi "$G  ${C_MUTED}– $Prompt ▸ cancelled${RESET}" $w))
+    }
+    [Console]::CursorVisible = $true
+    return $result
+}
+
+function New-MI([string]$Id, [string]$Label, [string]$Desc = '', [string]$Key = '', [string]$Tag = '') {
+    return [pscustomobject]@{ Id = $Id; Label = $Label; Desc = $Desc; Key = $Key; Tag = $Tag; Sep = '' }
+}
+function New-MSep([string]$Text) { return [pscustomobject]@{ Id = ''; Label = ''; Desc = ''; Key = ''; Tag = ''; Sep = $Text } }
+
+function Show-Menu {
+    param(
+        [string]$Num,
+        [string]$Title,
+        [object[]]$Items,
+        [string]$Selected = '',
+        [string]$Subtitle = 'CONTROL CENTER',
+        [string]$Hint = 'ENTER=Select|1-9=Jump|ESC=Back',
+        [switch]$NoContext,
+        [string[]]$Info = @()
+    )
+    $selectable = @()
+    for ($i = 0; $i -lt $Items.Count; $i++) { if (-not $Items[$i].Sep) { $selectable += $i } }
+    if ($selectable.Count -eq 0) { return $null }
+    $cur = $selectable[0]
+    if ($Selected) { for ($i = 0; $i -lt $Items.Count; $i++) { if ($Items[$i].Id -eq $Selected) { $cur = $i } } }
+    $top = 0
+    [Console]::CursorVisible = $false
+    Clear-Screen
+    try {
+        while ($true) {
+            Fb-Reset
+            Fb-Header $Subtitle
+            $overhead = 3 + 1 + 1 + 1 + 1 + 1 + 1 + $Info.Count
+            if (-not $NoContext) { Fb-Context; Fb ''; $overhead += 2 }
+            Fb-Section $Num $Title
+            foreach ($il in $Info) { Fb "$G  ${C_SLATE}$il${RESET}" }
+            $rows = [Math]::Max(4, (Get-UiHeight) - $overhead - 3)
+            if ($cur -lt $top) { $top = $cur }
+            if ($cur -ge ($top + $rows)) { $top = $cur - $rows + 1 }
+            if ($top -lt 0) { $top = 0 }
+            $end = [Math]::Min($Items.Count, $top + $rows)
+            for ($i = $top; $i -lt $end; $i++) {
+                $it = $Items[$i]
+                if ($it.Sep) { Fb "$G  ${C_MUTED}── $($it.Sep) $(Rep '─' 14)${RESET}"; continue }
+                $isCur = ($i -eq $cur)
+                $bg = ''
+                $rst = $RESET
+                $cPtr = ' '
+                $cKey = $C_SLATE
+                $cLab = $C_SILVER
+                $ptr = ' '
+                if ($isCur) { $bg = $BG_ROW; $rst = "$RESET$BG_ROW"; $cPtr = "$BOLD$C_CYAN"; $cKey = "$BOLD$C_CYAN"; $cLab = "$BOLD$C_WHITE"; $ptr = '▸' }
+                $keytxt = '   '
+                if ($it.Key) { $keytxt = "[$($it.Key)]" }
+                $body = "$cPtr$ptr$rst $cKey$keytxt$rst $cLab$($it.Label.PadRight(30))$rst ${C_MUTED}$($it.Tag)"
+                $row = Pad-Vis (" " + $body) ($script:FW - 3)
+                Fb "$G$bg$row$RESET"
+            }
+            if ($Items.Count -gt $rows) { Fb "$G  ${C_MUTED}$($cur + 1)/$($Items.Count)  (scroll with arrows)${RESET}" } else { Fb $G }
+            $desc = $Items[$cur].Desc
+            Fb "$G  ${C_SLATE}$desc${RESET}"
+            Fb-SectionEnd
+            Fb ''
+            Fb (Get-Hint $Hint)
+            Fb-Flush
+
+            $k = [Console]::ReadKey($true)
+            $pos = [array]::IndexOf($selectable, $cur)
+            switch ($k.Key) {
+                'UpArrow'   { if ($pos -gt 0) { $cur = $selectable[$pos - 1] } else { $cur = $selectable[$selectable.Count - 1] } }
+                'DownArrow' { if ($pos -lt ($selectable.Count - 1)) { $cur = $selectable[$pos + 1] } else { $cur = $selectable[0] } }
+                'Home'      { $cur = $selectable[0] }
+                'End'       { $cur = $selectable[$selectable.Count - 1] }
+                'PageUp'    { $np = [Math]::Max(0, $pos - 5); $cur = $selectable[$np] }
+                'PageDown'  { $np = [Math]::Min($selectable.Count - 1, $pos + 5); $cur = $selectable[$np] }
+                'Enter'     { return $Items[$cur].Id }
+                'Escape'    { return $null }
+                default {
+                    $ch = "$($k.KeyChar)".ToUpper()
+                    if ($ch -and $ch -ne ' ') {
+                        foreach ($it2 in $Items) { if (-not $it2.Sep -and $it2.Key -and $it2.Key.ToUpper() -eq $ch) { return $it2.Id } }
+                    }
+                }
+            }
+        }
+    } finally { [Console]::CursorVisible = $true }
+}
+
+function Select-FromList {
+    param(
+        [string]$Num,
+        [string]$Title,
+        [string[]]$Lines,
+        [string]$Header = '',
+        $Keys = $null,
+        [string]$Empty = 'Nothing to show.',
+        [string[]]$Info = @(),
+        [string]$Subtitle = 'BROWSER',
+        [int]$Start = 0
+    )
+    $plain = @(); foreach ($l in $Lines) { $plain += (Strip-Ansi $l) }
+    $filter = ''
+    $cur = 0
+    $top = 0
+    $result = $null
+    [Console]::CursorVisible = $false
+    Clear-Screen
+    try {
+        while ($true) {
+            $vis = @()
+            for ($i = 0; $i -lt $Lines.Count; $i++) {
+                if (-not $filter -or $plain[$i].IndexOf($filter, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $vis += $i }
+            }
+            if ($cur -ge $vis.Count) { $cur = [Math]::Max(0, $vis.Count - 1) }
+            Fb-Reset
+            Fb-Header $Subtitle
+            Fb-Context
+            Fb ''
+            Fb-Section $Num $Title
+            foreach ($il in $Info) { Fb "$G  ${C_SLATE}$il${RESET}" }
+            if ($Header) { Fb "$G   ${C_MUTED}$Header${RESET}" }
+            $overhead = 3 + 2 + 1 + $Info.Count + $(if ($Header) { 1 } else { 0 }) + 1 + 1 + 1
+            $rows = [Math]::Max(4, (Get-UiHeight) - $overhead - 3)
+            if ($cur -lt $top) { $top = $cur }
+            if ($cur -ge ($top + $rows)) { $top = $cur - $rows + 1 }
+            if ($top -lt 0) { $top = 0 }
+            if ($vis.Count -eq 0) { Fb "$G  ${C_MUTED}$Empty${RESET}" }
+            $end = [Math]::Min($vis.Count, $top + $rows)
+            for ($j = $top; $j -lt $end; $j++) {
+                $line = $Lines[$vis[$j]]
+                if ($j -eq $cur) {
+                    $line = $line.Replace($RESET, "$RESET$BG_ROW")
+                    $row = Pad-Vis "$BG_ROW ${BOLD}${C_CYAN}▸${RESET}${BG_ROW} $line" ($script:FW - 2)
+                    Fb "$G$row$RESET"
+                } else { Fb "$G   $line" }
+            }
+            $filtTxt = ''
+            if ($filter) { $filtTxt = "   filter: '$filter'" }
+            Fb "$G  ${C_MUTED}$($vis.Count) of $($Lines.Count) item(s)$filtTxt${RESET}"
+            Fb-SectionEnd
+            $spec = '↑/↓=Move|ENTER=Open|/=Filter'
+            if ($Keys) { foreach ($kk in $Keys.Keys) { $spec += "|$kk=$($Keys[$kk])" } }
+            $spec += '|ESC=Back'
+            Fb (Get-Hint $spec)
+            Fb-Flush
+
+            $k = [Console]::ReadKey($true)
+            switch ($k.Key) {
+                'UpArrow'   { if ($cur -gt 0) { $cur-- } }
+                'DownArrow' { if ($cur -lt ($vis.Count - 1)) { $cur++ } }
+                'PageUp'    { $cur = [Math]::Max(0, $cur - $rows) }
+                'PageDown'  { $cur = [Math]::Min([Math]::Max(0, $vis.Count - 1), $cur + $rows) }
+                'Home'      { $cur = 0 }
+                'End'       { $cur = [Math]::Max(0, $vis.Count - 1) }
+                'Escape'    { if ($filter) { $filter = ''; $cur = 0 } else { return [pscustomobject]@{ Key = 'ESC'; Index = -1 } } }
+                'Enter'     { if ($vis.Count -gt 0) { return [pscustomobject]@{ Key = 'ENTER'; Index = $vis[$cur] } } }
+                default {
+                    $ch = "$($k.KeyChar)"
+                    if ($ch -eq '/') {
+                        $nf = Read-LineEx -Prompt 'Filter'
+                        if ($null -ne $nf) { $filter = $nf.Trim(); $cur = 0; $top = 0 }
+                    }
+                    elseif ($Keys -and $ch -and $Keys.Contains($ch.ToUpper())) {
+                        $ix = -1
+                        if ($vis.Count -gt 0) { $ix = $vis[$cur] }
+                        return [pscustomobject]@{ Key = $ch.ToUpper(); Index = $ix }
+                    }
+                }
+            }
+        }
+    } finally { [Console]::CursorVisible = $true }
+}
+
+function Select-Multi {
+    param([string]$Num, [string]$Title, [object[]]$Items, [string]$Subtitle = 'SELECT SOURCE', [string]$Intro = '', [int]$Min = 1, [string]$ReadyText = 'Press ENTER to continue')
+    $sel = @($false) * $Items.Count
+    $cur = 0
+    [Console]::CursorVisible = $false
+    Clear-Screen
+    try {
+        while ($true) {
+            Fb-Reset
+            Fb-Header $Subtitle
+            Fb-Section $Num $Title
+            if ($Intro) { Fb "$G  ${C_MUTED}$Intro${RESET}" }
+            Fb $G
+            for ($i = 0; $i -lt $Items.Count; $i++) {
+                $bg = ''; $rst = $RESET; $ptr = ' '; $clr = $C_SILVER
+                if ($cur -eq $i) { $bg = $BG_ROW; $rst = "$RESET$BG_ROW"; $ptr = "${BOLD}${C_CYAN}▸$rst"; $clr = "$BOLD$C_WHITE" }
+                $badge = "${C_MUTED}[○]$rst"
+                if ($sel[$i]) { $badge = "${BOLD}${C_EMERALD}[●]$rst" }
+                $row = Pad-Vis " $ptr $badge $clr$($Items[$i].Label.PadRight(26))$rst" ($script:FW - 3)
+                Fb "$G$bg$row$RESET"
+                Fb "$G       ${C_MUTED}$($Items[$i].Desc)${RESET}"
+            }
+            Fb $G
+            $count = @($sel | Where-Object { $_ }).Count
+            if ($count -ge 2) { Fb "$G  $PILL_VIOLET HYB ${RESET} ${C_INDIGO}Base source + WorkSpace overlay active${RESET}" }
+            elseif ($count -ge $Min) { Fb "$G  $PILL_GREEN RDY ${RESET} ${C_EMERALD}$ReadyText${RESET}" }
+            else { Fb "$G  $PILL_CYAN TIP ${RESET} ${C_SLATE}Press SPACE (or 1 / 2) to toggle selection${RESET}" }
+            Fb-SectionEnd
+            Fb ''
+            Fb (Get-Hint '↑/↓=Move|SPACE/1/2=Toggle|ENTER=Next|ESC=Back')
+            Fb-Flush
+            $k = [Console]::ReadKey($true)
+            switch ($k.Key) {
+                'UpArrow'   { if ($cur -gt 0) { $cur-- } }
+                'DownArrow' { if ($cur -lt ($Items.Count - 1)) { $cur++ } }
+                'D1'        { $sel[0] = -not $sel[0] }
+                'D2'        { if ($Items.Count -gt 1) { $sel[1] = -not $sel[1] } }
+                'Spacebar'  { $sel[$cur] = -not $sel[$cur] }
+                'Enter'     { if (@($sel | Where-Object { $_ }).Count -ge $Min) { Clear-Screen; return ,$sel } }
+                'Escape'    { return $null }
+            }
+        }
+    } finally { [Console]::CursorVisible = $true }
+}
+
+function Show-Pager {
+    param([string]$Title, [string[]]$Lines, [switch]$Colorize, [switch]$StartAtEnd)
+    if (-not $Lines -or $Lines.Count -eq 0) { $Lines = @('(empty)') }
+    $clean = New-Object 'System.Collections.Generic.List[string]'
+    foreach ($l in $Lines) { [void]$clean.Add(((Strip-Ansi $l) -replace "`t", '    ' -replace "`r", '')) }
+    $top = 0
+    $search = ''
+    if ($StartAtEnd) { $top = [Math]::Max(0, $clean.Count - ((Get-UiHeight) - 6)) }
+    [Console]::CursorVisible = $false
+    Clear-Screen
+    try {
+        while ($true) {
+            $rows = [Math]::Max(5, (Get-UiHeight) - 6)
+            $maxTop = [Math]::Max(0, $clean.Count - $rows)
+            if ($top -gt $maxTop) { $top = $maxTop }
+            if ($top -lt 0) { $top = 0 }
+            Fb-Reset
+            Fb (Get-GradLine)
+            Fb " ${BOLD}${C_CYAN}RIKO${RESET} ${C_MUTED}//${RESET} ${BOLD}${C_WHITE}$Title${RESET}"
+            Fb (Get-GradLine)
+            for ($i = 0; $i -lt $rows; $i++) {
+                $n = $top + $i
+                if ($n -ge $clean.Count) { Fb ''; continue }
+                $t = $clean[$n]
+                $color = $C_SILVER
+                if ($Colorize) {
+                    if ($t -match '(?i)(##\[error\]|\berror\b|\bfailed\b|\bfailure\b|exception|fatal:)') { $color = $C_CRIMSON }
+                    elseif ($t -match '(?i)(\bwarning\b|\bwarn\b)') { $color = $C_AMBER }
+                    elseif ($t.StartsWith('▸ ')) { $color = "$BOLD$C_CYAN" }
+                }
+                if ($search -and $t.IndexOf($search, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $color = "$BOLD$C_AMBER" }
+                Fb "${C_MUTED}$(([string]($n + 1)).PadLeft(5))${RESET} $color$t${RESET}"
+            }
+            $last = [Math]::Min($clean.Count, $top + $rows)
+            $pct = 100
+            if ($clean.Count -gt 0) { $pct = [int](100 * $last / $clean.Count) }
+            Fb " ${C_SLATE}Lines $($top + 1)-$last of $($clean.Count)  ($pct%)${RESET}"
+            Fb (Get-Hint '↑/↓/PgUp/PgDn=Scroll|HOME/END=Jump|/=Search|N=Next|Q=Close')
+            Fb-Flush
+            $k = [Console]::ReadKey($true)
+            switch ($k.Key) {
+                'UpArrow'   { $top-- }
+                'DownArrow' { $top++ }
+                'PageUp'    { $top -= $rows }
+                'PageDown'  { $top += $rows }
+                'Spacebar'  { $top += $rows }
+                'Home'      { $top = 0 }
+                'End'       { $top = $maxTop }
+                'Escape'    { return }
+                default {
+                    $ch = "$($k.KeyChar)".ToUpper()
+                    if ($ch -eq 'Q') { return }
+                    if ($ch -eq '/') {
+                        $s = Read-LineEx -Prompt 'Search'
+                        if ($null -ne $s) { $search = $s.Trim(); $ch = 'N'; $top-- }
+                    }
+                    if ($ch -eq 'N' -and $search) {
+                        for ($j = $top + 1; $j -lt $clean.Count; $j++) {
+                            if ($clean[$j].IndexOf($search, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $top = $j; break }
+                        }
+                    }
+                }
+            }
+        }
+    } finally { [Console]::CursorVisible = $true }
+}
+
+# ==============================================================================
+# NATIVE PROCESS LAYER
+# ==============================================================================
+
+function Quote-Arg([string]$A) {
+    if ($null -eq $A -or $A.Length -eq 0) { return '""' }
+    if ($A -notmatch '[\s"]') { return $A }
+    $q = [regex]::Replace($A, '(\\*)"', '$1$1\"')
+    $q = [regex]::Replace($q, '(\\+)$', '$1$1')
+    return '"' + $q + '"'
+}
+
+function Mask-Args([string[]]$A) {
+    $out = @()
+    $mask = $false
+    foreach ($x in $A) {
+        if ($mask) { $out += '***'; $mask = $false; continue }
+        $out += $x
+        if ($x -eq '--body' -or $x -eq '-b') { $mask = $true }
+    }
+    return ($out -join ' ')
+}
+
+function Invoke-Native {
+    param(
+        [string]$Exe,
+        [string[]]$Arguments = @(),
+        [string]$RawArguments = '',
+        [string]$WorkDir = '',
+        [string]$StdIn,
+        [string]$Label = '',
+        [int]$TimeoutSec = 0
+    )
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $Exe
+    if ($RawArguments) { $psi.Arguments = $RawArguments }
+    else { $psi.Arguments = (@($Arguments | ForEach-Object { Quote-Arg $_ }) -join ' ') }
+    if ($WorkDir) { $psi.WorkingDirectory = $WorkDir }
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError  = $true
+    $hasIn = $PSBoundParameters.ContainsKey('StdIn')
+    $psi.RedirectStandardInput = $hasIn
+    $psi.CreateNoWindow = $true
+    $psi.StandardOutputEncoding = [System.Text.Encoding]::UTF8
+    $psi.StandardErrorEncoding  = [System.Text.Encoding]::UTF8
+    try {
+        $psi.EnvironmentVariables['GIT_TERMINAL_PROMPT'] = '0'
+        $psi.EnvironmentVariables['GH_PROMPT_DISABLED']  = '1'
+        $psi.EnvironmentVariables['GH_NO_UPDATE_NOTIFIER'] = '1'
+        $psi.EnvironmentVariables['GH_PAGER'] = ''
+        $psi.EnvironmentVariables['NO_COLOR'] = '1'
+    } catch {}
+
+    if ($RawArguments) { Write-Log "EXEC $Exe [raw]" } else { Write-Log ("EXEC {0} {1}" -f (Split-Path $Exe -Leaf), (Mask-Args $Arguments)) }
+
+    $proc = $null
+    try { $proc = [System.Diagnostics.Process]::Start($psi) }
+    catch {
+        $m = $_.Exception.Message
+        return [pscustomobject]@{ ExitCode = -1; Out = ''; Err = $m; Text = $m }
+    }
+    $outTask = $proc.StandardOutput.ReadToEndAsync()
+    $errTask = $proc.StandardError.ReadToEndAsync()
+    if ($hasIn) {
+        try {
+            $bytes = (New-Object System.Text.UTF8Encoding($false)).GetBytes($StdIn)
+            $proc.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+            $proc.StandardInput.BaseStream.Flush()
+            $proc.StandardInput.Close()
+        } catch {}
+    }
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    if ($Label) {
+        [Console]::CursorVisible = $false
+        while (-not $proc.HasExited) {
+            $frame = $SpinnerFrames[$script:SpinIndex % $SpinnerFrames.Length]
+            $script:SpinIndex++
+            $t = Format-Seconds ([int]$sw.Elapsed.TotalSeconds)
+            [Console]::Write("`r$E[2K$G  ${C_CYAN}$frame${RESET} ${C_SILVER}$Label${RESET} ${C_MUTED}$t${RESET}")
+            Start-Sleep -Milliseconds 110
+            if ($TimeoutSec -gt 0 -and $sw.Elapsed.TotalSeconds -gt $TimeoutSec) { try { $proc.Kill() } catch {}; break }
+        }
+        [Console]::Write("`r$E[2K")
+        [Console]::CursorVisible = $true
+    } else {
+        while (-not $proc.WaitForExit(200)) {
+            if ($TimeoutSec -gt 0 -and $sw.Elapsed.TotalSeconds -gt $TimeoutSec) { try { $proc.Kill() } catch {}; break }
+        }
+    }
+    $proc.WaitForExit()
+    $o = $outTask.Result
+    $er = $errTask.Result
+    $code = $proc.ExitCode
+    Write-Log "  -> exit $code"
+    return [pscustomobject]@{ ExitCode = $code; Out = $o; Err = $er; Text = (($o + "`n" + $er).Trim()) }
+}
+
+function Invoke-Interactive([string]$Exe, [string[]]$Arguments = @(), [string]$WorkDir = '') {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $Exe
+    $psi.Arguments = (@($Arguments | ForEach-Object { Quote-Arg $_ }) -join ' ')
+    if ($WorkDir) { $psi.WorkingDirectory = $WorkDir }
+    $psi.UseShellExecute = $false
+    [Console]::CursorVisible = $true
+    Write-Log ("INTERACTIVE {0} {1}" -f (Split-Path $Exe -Leaf), (Mask-Args $Arguments))
+    try {
+        $p = [System.Diagnostics.Process]::Start($psi)
+        $p.WaitForExit()
+        return $p.ExitCode
+    } catch { Write-Err $_.Exception.Message; return -1 }
+}
+
+function Run-Gh([string[]]$A, [string]$Label = '') { return (Invoke-Native -Exe $script:Gh -Arguments $A -Label $Label) }
+function Run-Git([string[]]$A, [string]$Label = '') { return (Invoke-Native -Exe $script:Git -Arguments (@('-C', $script:Cfg.LocalRepo) + $A) -Label $Label) }
+function Run-GitRaw([string[]]$A, [string]$Label = '') { return (Invoke-Native -Exe $script:Git -Arguments $A -Label $Label) }
+
+function ConvertFrom-GhList([string]$Text) {
+    $t = ([string]$Text).Trim()
+    if (-not $t -or $t -eq '[]' -or $t -eq 'null') { return ,@() }
+    $o = $t | ConvertFrom-Json
+    if ($null -eq $o) { return ,@() }
+    return ,@($o | Where-Object { $null -ne $_ })
+}
+
+# Returns an array (possibly empty) on success, $null on failure ($script:LastError holds the reason)
+function Get-GhList([string[]]$A, [string]$Label = '') {
+    $r = Run-Gh $A $Label
+    if ($r.ExitCode -ne 0) { $script:LastError = $r.Text; return $null }
+    try { $list = ConvertFrom-GhList $r.Out; return ,$list }
+    catch { $script:LastError = "Could not parse GitHub response: $($_.Exception.Message)"; return $null }
+}
+
+function Get-GhObject([string[]]$A, [string]$Label = '') {
+    $r = Run-Gh $A $Label
+    if ($r.ExitCode -ne 0) { $script:LastError = $r.Text; return $null }
+    try { return ($r.Out | ConvertFrom-Json) }
+    catch { $script:LastError = "Could not parse GitHub response: $($_.Exception.Message)"; return $null }
+}
+
+function Open-Url([string]$Url) {
+    if (-not $Url) { return }
+    try { Start-Process $Url } catch { Write-Warn "Could not open browser: $Url" }
+}
+
+function Open-Folder([string]$Path) {
+    try { Start-Process explorer.exe -ArgumentList ('"{0}"' -f $Path) } catch { Write-Warn "Could not open folder: $Path" }
+}
+
+function Reveal-File([string]$Path) {
+    try { Start-Process explorer.exe -ArgumentList ('/select,"{0}"' -f $Path) } catch { Write-Warn "Could not reveal: $Path" }
+}

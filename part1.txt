@@ -1,0 +1,471 @@
+@echo off
+chcp 65001 >nul
+title RIKO BUILD SENTINEL v7.0 - NEXUS EDITION
+set "RIKO_BAT=%~f0"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$c=[IO.File]::ReadAllText($env:RIKO_BAT,[Text.Encoding]::UTF8);$i=$c.LastIndexOf('#__RIKO_PS_BEGIN__');&([scriptblock]::Create($c.Substring($i)))"
+exit /b %ERRORLEVEL%
+
+#__RIKO_PS_BEGIN__
+# ==============================================================================
+# RIKO BUILD SENTINEL v7.0 - NEXUS EDITION
+# GitHub Control Center for Windows (Git + GitHub CLI) - riko-verse
+# ------------------------------------------------------------------------------
+# Deploy builds, watch GitHub Actions live, download APKs, publish releases,
+# manage runs / workflows / branches / tags / PRs / issues / secrets / caches.
+# Config + history live in %USERPROFILE%\.riko_sentinel
+# Authentication is handled ONLY by GitHub CLI (browser login). No token is ever
+# typed, stored or logged by this tool.
+# ==============================================================================
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference    = 'SilentlyContinue'
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
+try { [Console]::InputEncoding  = [System.Text.Encoding]::UTF8 } catch {}
+$OutputEncoding = [System.Text.Encoding]::UTF8
+
+# Enable 24-bit ANSI Virtual Terminal Processing on classic CMD / conhost
+try {
+    Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class RikoVT {
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern IntPtr GetStdHandle(int nStdHandle);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool GetConsoleMode(IntPtr hConsoleHandle, out uint lpMode);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool SetConsoleMode(IntPtr hConsoleHandle, uint dwMode);
+    public static void Enable() {
+        IntPtr h = GetStdHandle(-11);
+        uint mode;
+        if (GetConsoleMode(h, out mode)) { SetConsoleMode(h, mode | 0x0004); }
+    }
+}
+"@ -ErrorAction SilentlyContinue
+    [RikoVT]::Enable()
+} catch {}
+
+try { Add-Type -AssemblyName System.IO.Compression.FileSystem } catch {}
+
+# ==============================================================================
+# PALETTE (24-bit truecolor)
+# ==============================================================================
+
+$E = [char]27
+$C_CYAN      = "$E[38;2;34;211;238m"
+$C_SKY       = "$E[38;2;56;189;248m"
+$C_INDIGO    = "$E[38;2;129;140;248m"
+$C_VIOLET    = "$E[38;2;168;85;247m"
+$C_EMERALD   = "$E[38;2;52;211;153m"
+$C_AMBER     = "$E[38;2;251;191;36m"
+$C_CRIMSON   = "$E[38;2;251;113;133m"
+$C_WHITE     = "$E[38;2;248;250;252m"
+$C_SILVER    = "$E[38;2;203;213;225m"
+$C_SLATE     = "$E[38;2;148;163;184m"
+$C_MUTED     = "$E[38;2;100;116;139m"
+$C_BORDER    = "$E[38;2;71;85;105m"
+
+$BG_ROW      = "$E[48;2;30;41;59m"
+$PILL_CYAN   = "$E[48;2;14;116;144m$E[38;2;240;249;255m$E[1m"
+$PILL_VIOLET = "$E[48;2;109;40;217m$E[38;2;245;243;255m$E[1m"
+$PILL_GREEN  = "$E[48;2;6;95;70m$E[38;2;236;253;245m$E[1m"
+$PILL_AMBER  = "$E[48;2;146;64;14m$E[38;2;255;251;235m$E[1m"
+$PILL_RED    = "$E[48;2;159;18;57m$E[38;2;255;241;242m$E[1m"
+$PILL_SLATE  = "$E[48;2;51;65;85m$E[38;2;226;232;240m$E[1m"
+
+$BOLD   = "$E[1m"
+$RESET  = "$E[0m"
+$G      = "${C_BORDER}│${RESET}"
+
+$SpinnerFrames = @('⠋','⠙','⠹','⠸','⠼','⠴','⠦','⠧','⠇','⠏')
+$WaveFrames    = @('▁▂▄▆█▆▄▂','▂▄▆█▆▄▂▁','▄▆█▆▄▂▁▂','▆█▆▄▂▁▂▄','█▆▄▂▁▂▄▆','▆▄▂▁▂▄▆█','▄▂▁▂▄▆█▆','▂▁▂▄▆█▆▄')
+
+# ==============================================================================
+# GLOBAL STATE
+# ==============================================================================
+
+$script:Version   = '7.0'
+$script:DataDir   = Join-Path $env:USERPROFILE '.riko_sentinel'
+$script:CfgPath   = Join-Path $script:DataDir 'config.json'
+$script:HistPath  = Join-Path $script:DataDir 'history.json'
+$script:SessDir   = Join-Path $script:DataDir 'logs'
+$script:LogFile   = Join-Path $script:SessDir ('sentinel_{0}.log' -f (Get-Date -Format 'yyyy-MM-dd'))
+$script:Cfg       = $null
+$script:Gh        = $null
+$script:Git       = $null
+$script:Ctx       = @{ User = ''; Auth = $false; Branch = ''; Dirty = 0; Ahead = 0; Behind = 0; HasRepo = $false }
+$script:FB        = New-Object System.Text.StringBuilder
+$script:FW        = 80
+$script:SpinIndex = 0
+$script:WaveIndex = 0
+$script:Notifier  = $null
+$script:TempDirs  = New-Object System.Collections.ArrayList
+$script:Hud       = $null
+$script:LastError = ''
+
+# ==============================================================================
+# CONFIG / LOG / HISTORY
+# ==============================================================================
+
+function Get-DefaultConfig {
+    $dl = Join-Path $env:USERPROFILE 'Downloads'
+    return [ordered]@{
+        Repo             = 'riko-verse/Riko'
+        Branch           = 'build'
+        Workflow         = 'build-apk-release.yml'
+        LocalRepo        = (Join-Path $env:USERPROFILE 'Riko')
+        MasterWorkflow   = (Join-Path $env:USERPROFILE '.riko_workflows\build-apk-release.yml')
+        DefaultWorkspace = (Join-Path $dl 'RIKO_Music')
+        LogDir           = $dl
+        BuildsDir        = (Join-Path $dl 'RIKO_Builds')
+        PollSeconds      = 4
+        Notify           = $true
+        Sound            = $true
+        AutoDownload     = $true
+        LastZip          = ''
+        LastWorkspace    = ''
+        ExcludeDirs      = @('.git', '.harness', '.gradle', '.kotlin')
+    }
+}
+
+function Initialize-DataDirs {
+    foreach ($d in @($script:DataDir, $script:SessDir)) {
+        if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
+    }
+}
+
+function Write-Log([string]$Msg) {
+    try { [IO.File]::AppendAllText($script:LogFile, ("{0:HH:mm:ss} {1}`r`n" -f (Get-Date), $Msg)) } catch {}
+}
+
+function Load-Config {
+    $script:Cfg = Get-DefaultConfig
+    if (Test-Path -LiteralPath $script:CfgPath) {
+        try {
+            $o = [IO.File]::ReadAllText($script:CfgPath) | ConvertFrom-Json
+            foreach ($p in $o.PSObject.Properties) {
+                if ($script:Cfg.Contains($p.Name)) { $script:Cfg[$p.Name] = $p.Value }
+            }
+        } catch { Write-Log "config load failed: $($_.Exception.Message)" }
+    }
+}
+
+function Save-Config {
+    try {
+        $json = $script:Cfg | ConvertTo-Json -Depth 4
+        [IO.File]::WriteAllText($script:CfgPath, $json, (New-Object System.Text.UTF8Encoding($false)))
+    } catch { Write-Log "config save failed: $($_.Exception.Message)" }
+}
+
+function Get-History {
+    if (-not (Test-Path -LiteralPath $script:HistPath)) { return ,@() }
+    try {
+        $o = [IO.File]::ReadAllText($script:HistPath) | ConvertFrom-Json
+        if ($null -eq $o) { return ,@() }
+        return ,@($o | Where-Object { $null -ne $_ })
+    } catch { return ,@() }
+}
+
+function Add-History([hashtable]$Rec) {
+    try {
+        $list = New-Object System.Collections.ArrayList
+        foreach ($h in (Get-History)) { [void]$list.Add($h) }
+        [void]$list.Add([pscustomobject]$Rec)
+        while ($list.Count -gt 60) { $list.RemoveAt(0) }
+        $json = ConvertTo-Json -InputObject @($list) -Depth 4
+        [IO.File]::WriteAllText($script:HistPath, $json, (New-Object System.Text.UTF8Encoding($false)))
+    } catch { Write-Log "history save failed: $($_.Exception.Message)" }
+}
+
+function Get-RemoteUrl([string]$Repo = '') {
+    if (-not $Repo) { $Repo = $script:Cfg.Repo }
+    return "https://github.com/$Repo.git"
+}
+
+# ==============================================================================
+# TEXT / FORMAT HELPERS
+# ==============================================================================
+
+function Rep([string]$Ch, [int]$N) { if ($N -le 0) { return '' }; return ($Ch * $N) }
+function Strip-Ansi([string]$S) { if (-not $S) { return '' }; return [regex]::Replace($S, '\x1B\[[0-9;?]*[A-Za-z]', '') }
+function Vis-Len([string]$S) { return (Strip-Ansi $S).Length }
+function Pad-Vis([string]$S, [int]$Width) { $n = $Width - (Vis-Len $S); if ($n -gt 0) { return $S + (' ' * $n) }; return $S }
+function Pad-Between([string]$L, [string]$Rt, [int]$Width) {
+    $n = $Width - (Vis-Len $L) - (Vis-Len $Rt)
+    if ($n -lt 1) { $n = 1 }
+    return $L + (' ' * $n) + $Rt
+}
+
+function Fit-Ansi([string]$S, [int]$Max) {
+    if ($null -eq $S) { return '' }
+    if ($S.IndexOf([char]27) -lt 0) {
+        if ($S.Length -le $Max) { return $S }
+        return $S.Substring(0, $Max)
+    }
+    $parts = [regex]::Split($S, '(\x1B\[[0-9;?]*[A-Za-z])')
+    $sb = New-Object System.Text.StringBuilder
+    $n = 0
+    foreach ($p in $parts) {
+        if ($p.Length -eq 0) { continue }
+        if ($p[0] -eq [char]27) { [void]$sb.Append($p); continue }
+        $room = $Max - $n
+        if ($room -le 0) { continue }
+        if ($p.Length -le $room) { [void]$sb.Append($p); $n += $p.Length }
+        else { [void]$sb.Append($p.Substring(0, $room)); $n += $room }
+    }
+    [void]$sb.Append("$E[0m")
+    return $sb.ToString()
+}
+
+function Truncate-Middle([string]$Text, [int]$MaxLen) {
+    if ($null -eq $Text) { return '' }
+    if ($Text.Length -le $MaxLen -or $MaxLen -lt 12) { return $Text }
+    $keep = $MaxLen - 3
+    $front = [int]($keep / 3)
+    $back = $keep - $front
+    return $Text.Substring(0, $front) + '...' + $Text.Substring($Text.Length - $back)
+}
+
+function Truncate-End([string]$Text, [int]$MaxLen) {
+    if ($null -eq $Text) { return '' }
+    if ($Text.Length -le $MaxLen -or $MaxLen -lt 6) { return $Text }
+    return $Text.Substring(0, $MaxLen - 3) + '...'
+}
+
+function Format-Seconds([int]$Total) {
+    if ($Total -lt 0) { $Total = 0 }
+    $h = [int][Math]::Floor($Total / 3600)
+    $m = [int][Math]::Floor(($Total % 3600) / 60)
+    $s = $Total % 60
+    if ($h -gt 0)     { return ('{0:D2}h {1:D2}m {2:D2}s' -f $h, $m, $s) }
+    elseif ($m -gt 0) { return ('{0:D2}m {1:D2}s' -f $m, $s) }
+    else              { return ('{0:D2}s' -f $s) }
+}
+
+function Format-Bytes([double]$B) {
+    if ($B -ge 1GB) { return ('{0:N2} GB' -f ($B / 1GB)) }
+    if ($B -ge 1MB) { return ('{0:N1} MB' -f ($B / 1MB)) }
+    if ($B -ge 1KB) { return ('{0:N0} KB' -f ($B / 1KB)) }
+    return ('{0:N0} B' -f $B)
+}
+
+function ConvertTo-Utc($V) {
+    if ($null -eq $V) { return $null }
+    if ($V -is [DateTime]) { return $V.ToUniversalTime() }
+    $s = [string]$V
+    if (-not $s.Trim()) { return $null }
+    try {
+        $styles = [System.Globalization.DateTimeStyles]'AdjustToUniversal, AssumeUniversal'
+        return [DateTime]::Parse($s, [System.Globalization.CultureInfo]::InvariantCulture, $styles)
+    } catch { return $null }
+}
+
+function Format-Age($V) {
+    $d = ConvertTo-Utc $V
+    if (-not $d) { return '-' }
+    $s = [int]([DateTime]::UtcNow - $d).TotalSeconds
+    if ($s -lt 0) { $s = 0 }
+    if ($s -lt 60)    { return "${s}s ago" }
+    if ($s -lt 3600)  { return "$([int]($s / 60))m ago" }
+    if ($s -lt 86400) { return "$([int]($s / 3600))h ago" }
+    return "$([int]($s / 86400))d ago"
+}
+
+function Get-SpanSeconds($From, $To) {
+    $a = ConvertTo-Utc $From; $b = ConvertTo-Utc $To
+    if (-not $a) { return -1 }
+    if (-not $b) { $b = [DateTime]::UtcNow }
+    $t = [int]($b - $a).TotalSeconds
+    if ($t -lt 0) { return 0 }
+    return $t
+}
+
+function Clean-UserPath([string]$Val) {
+    if ($null -eq $Val) { return '' }
+    $v = $Val.Trim().Trim('"').Trim("'")
+    if ($v.StartsWith('~')) { $v = Join-Path $env:USERPROFILE $v.Substring(1).TrimStart('\', '/') }
+    return [Environment]::ExpandEnvironmentVariables($v)
+}
+
+function Sanitize-FileName([string]$Name) {
+    $n = ($Name -replace '[\\/:*?"<>|\s]+', '_').Trim('_')
+    if (-not $n) { $n = 'build' }
+    if ($n.Length -gt 60) { $n = $n.Substring(0, 60) }
+    return $n
+}
+
+function Get-StatusTag([string]$Status, [string]$Conclusion) {
+    $s = $Status
+    if ($Status -eq 'completed') { $s = $Conclusion }
+    $map = @{
+        success         = @('✓', 'success',   $C_EMERALD)
+        failure         = @('✕', 'failed',    $C_CRIMSON)
+        cancelled       = @('–', 'cancelled', $C_MUTED)
+        skipped         = @('–', 'skipped',   $C_MUTED)
+        timed_out       = @('✕', 'timed out', $C_CRIMSON)
+        startup_failure = @('✕', 'startup',   $C_CRIMSON)
+        in_progress     = @('●', 'running',   $C_CYAN)
+        queued          = @('◎', 'queued',    $C_AMBER)
+        waiting         = @('◎', 'waiting',   $C_AMBER)
+        pending         = @('◎', 'pending',   $C_AMBER)
+        requested       = @('◎', 'requested', $C_AMBER)
+        action_required = @('▲', 'action',    $C_AMBER)
+        neutral         = @('–', 'neutral',   $C_MUTED)
+        stale           = @('–', 'stale',     $C_MUTED)
+    }
+    if ($s -and $map.ContainsKey($s)) {
+        $m = $map[$s]
+        return "$($m[2])$($m[0]) $($m[1].PadRight(9))${RESET}"
+    }
+    return "${C_SLATE}◇ $(([string]$s).PadRight(9))${RESET}"
+}
+
+# ==============================================================================
+# SOUND / TOAST / WINDOW TITLE
+# ==============================================================================
+
+function Play-Tone([string]$Kind) {
+    if (-not $script:Cfg.Sound) { return }
+    try {
+        switch ($Kind) {
+            'ok'   { [Console]::Beep(880, 120); [Console]::Beep(1175, 170) }
+            'fail' { [Console]::Beep(330, 240); [Console]::Beep(247, 320) }
+            'info' { [Console]::Beep(988, 90) }
+        }
+    } catch {}
+}
+
+function Send-Toast([string]$Title, [string]$Text, [string]$Kind = 'Info') {
+    if (-not $script:Cfg.Notify) { return }
+    try {
+        if (-not $script:Notifier) {
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing -ErrorAction Stop
+            $script:Notifier = New-Object System.Windows.Forms.NotifyIcon
+            $script:Notifier.Icon = [System.Drawing.SystemIcons]::Application
+            $script:Notifier.Visible = $true
+        }
+        $icon = [System.Windows.Forms.ToolTipIcon]::Info
+        if ($Kind -eq 'Error')   { $icon = [System.Windows.Forms.ToolTipIcon]::Error }
+        if ($Kind -eq 'Warning') { $icon = [System.Windows.Forms.ToolTipIcon]::Warning }
+        $script:Notifier.ShowBalloonTip(7000, $Title, $Text, $icon)
+    } catch {}
+}
+
+function Set-Title([string]$T) { try { $Host.UI.RawUI.WindowTitle = $T } catch {} }
+
+# ==============================================================================
+# FRAME ENGINE (flicker-free full-screen rendering)
+# ==============================================================================
+
+function Get-UiWidth {
+    try { $w = [Console]::WindowWidth - 1 } catch { $w = 79 }
+    if ($w -lt 56)  { $w = 56 }
+    if ($w -gt 100) { $w = 100 }
+    return $w
+}
+
+function Get-UiHeight {
+    try { $h = [Console]::WindowHeight } catch { $h = 30 }
+    if ($h -lt 20) { $h = 20 }
+    return $h
+}
+
+function Fb-Reset { [void]$script:FB.Clear(); $script:FW = Get-UiWidth }
+function Fb([string]$S = '') { [void]$script:FB.Append((Fit-Ansi $S $script:FW)).Append("$E[K`n") }
+function Fb-Flush { [Console]::Write("$E[H" + $script:FB.ToString() + "$E[J") }
+function Clear-Screen { [Console]::Write("$E[2J$E[H") }
+
+function Get-GradLine {
+    $w = Get-UiWidth
+    $s1 = [int]($w / 3); $s2 = [int]($w / 3); $s3 = $w - $s1 - $s2
+    return "${C_CYAN}$(Rep '━' $s1)${C_INDIGO}$(Rep '━' $s2)${C_VIOLET}$(Rep '━' $s3)${RESET}"
+}
+
+function Get-HeaderLines([string]$Subtitle) {
+    $w = Get-UiWidth
+    $left  = " ${BOLD}${C_CYAN}RIKO${RESET} ${C_MUTED}//${RESET} ${BOLD}${C_WHITE}$Subtitle${RESET}"
+    $right = "$PILL_VIOLET v$($script:Version) PC ${RESET} "
+    return @((Get-GradLine), (Pad-Between $left $right $w), (Get-GradLine))
+}
+
+function Get-SectionLine([string]$Num, [string]$Title) {
+    $w = Get-UiWidth
+    $fill = [Math]::Max(3, $w - (8 + $Num.Length + $Title.Length))
+    return "${C_BORDER}╭─${RESET} ${BOLD}${C_INDIGO}$Num${RESET} ${BOLD}${C_WHITE}$Title${RESET} ${C_BORDER}$(Rep '─' $fill)${RESET}"
+}
+
+function Get-SectionEnd { return "${C_BORDER}╰$(Rep '─' ((Get-UiWidth) - 1))${RESET}" }
+
+function Get-Stepper([int]$Active) {
+    $labels = @('Source', 'Check', 'Stage', 'Ship', 'Watch')
+    $out = ' '
+    for ($i = 0; $i -lt $labels.Count; $i++) {
+        $n = $i + 1
+        if ($n -lt $Active)     { $out += "${C_EMERALD}✓ $($labels[$i])${RESET}" }
+        elseif ($n -eq $Active) { $out += "${BOLD}${C_CYAN}● $($labels[$i])${RESET}" }
+        else                    { $out += "${C_MUTED}○ $($labels[$i])${RESET}" }
+        if ($i -lt ($labels.Count - 1)) { $out += " ${C_BORDER}›${RESET} " }
+    }
+    return $out
+}
+
+function Get-Hint([string]$Spec) {
+    $out = ' '
+    foreach ($pair in ($Spec -split '\|')) {
+        $kv = $pair -split '=', 2
+        if ($kv.Count -eq 2) { $out += "${BOLD}${C_WHITE}$($kv[0])${RESET} ${C_MUTED}$($kv[1])${RESET}   " }
+    }
+    return $out
+}
+
+function Fb-Header([string]$Subtitle) { foreach ($l in (Get-HeaderLines $Subtitle)) { Fb $l } }
+function Fb-Section([string]$Num, [string]$Title) { Fb (Get-SectionLine $Num $Title) }
+function Fb-SectionEnd { Fb (Get-SectionEnd) }
+
+function Fb-Context {
+    $c = $script:Ctx
+    $parts = @()
+    $parts += "${C_CYAN}◆${RESET} ${C_WHITE}$($script:Cfg.Repo)${RESET}"
+    $br = $c.Branch
+    if (-not $br) { $br = $script:Cfg.Branch }
+    $parts += "${C_MUTED}branch${RESET} ${C_VIOLET}$br${RESET}"
+    if ($c.Auth) { $parts += "${C_EMERALD}●${RESET} ${C_SILVER}@$($c.User)${RESET}" }
+    else         { $parts += "${C_CRIMSON}●${RESET} ${C_CRIMSON}signed out${RESET}" }
+    if (-not $c.HasRepo) { $parts += "${C_AMBER}no local clone${RESET}" }
+    elseif ($c.Dirty -gt 0) { $parts += "${C_AMBER}$($c.Dirty) uncommitted${RESET}" }
+    else { $parts += "${C_EMERALD}clean${RESET}" }
+    if ($c.Ahead -gt 0 -or $c.Behind -gt 0) { $parts += "${C_SLATE}↑$($c.Ahead) ↓$($c.Behind)${RESET}" }
+    Fb (' ' + ($parts -join "  ${C_BORDER}·${RESET}  "))
+}
+
+# ==============================================================================
+# DIRECT (non-frame) WRITERS - used by pipelines
+# ==============================================================================
+
+function Out-Ln([string]$S = '') { [Console]::WriteLine((Fit-Ansi $S (Get-UiWidth))) }
+function Write-Header([string]$Subtitle) { foreach ($l in (Get-HeaderLines $Subtitle)) { Out-Ln $l } }
+function Write-Section([string]$Num, [string]$Title) { Out-Ln ''; Out-Ln (Get-SectionLine $Num $Title) }
+function Write-SectionEnd { Out-Ln (Get-SectionEnd) }
+function Write-Ok([string]$Msg)   { Out-Ln "$G  ${BOLD}${C_EMERALD}✓${RESET} ${C_SILVER}$Msg${RESET}"; Write-Log "OK   $Msg" }
+function Write-Info([string]$Msg) { Out-Ln "$G  ${C_CYAN}◆${RESET} ${C_SLATE}$Msg${RESET}"; Write-Log "INFO $Msg" }
+function Write-Warn([string]$Msg) { Out-Ln "$G  ${BOLD}${C_AMBER}▲${RESET} ${C_AMBER}$Msg${RESET}"; Write-Log "WARN $Msg" }
+function Write-Err([string]$Msg)  { Out-Ln "$G  ${BOLD}${C_CRIMSON}✕${RESET} ${C_CRIMSON}$Msg${RESET}"; Write-Log "ERR  $Msg" }
+function Write-Dim([string]$Msg)  { Out-Ln "$G  ${C_MUTED}$Msg${RESET}" }
+function Write-Gap { Out-Ln $G }
+
+function Write-KvRow([string]$Key, [string]$Val, [string]$Color = $C_WHITE) {
+    $w = Get-UiWidth
+    $maxVal = [Math]::Max(18, $w - 18)
+    Out-Ln "$G  ${C_SLATE}$($Key.PadRight(11))${RESET} $Color$(Truncate-Middle $Val $maxVal)${RESET}"
+}
+
+function Stop-Action([string]$Msg) { throw (New-Object System.InvalidOperationException $Msg) }
+
+function Wait-Key([string]$Msg = 'Press any key to continue') {
+    [Console]::CursorVisible = $false
+    [Console]::WriteLine('')
+    [Console]::Write(" ${C_MUTED}$Msg${RESET}")
+    try { [void][Console]::ReadKey($true) } catch {}
+    [Console]::WriteLine('')
+    [Console]::CursorVisible = $true
+}

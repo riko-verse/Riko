@@ -88,6 +88,14 @@ ksp {
     arg("room.generateKotlin", "true")
 }
 
+// Prevent parallel flavor KSP tasks from racing on the shared Room schema file (schemas/.../1.json).
+tasks.configureEach {
+    if (name.startsWith("kspPlayStore")) {
+        val directCounterpart = name.replaceFirst("kspPlayStore", "kspDirectPro")
+        mustRunAfter(tasks.matching { it.name == directCounterpart })
+    }
+}
+
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 

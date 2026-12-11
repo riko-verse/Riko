@@ -33,11 +33,11 @@ jobs:
       - name: Ensure gradlew is executable
         run: chmod +x ./gradlew
 
-      - name: Run Unit Tests (directPro & playStore)
-        run: ./gradlew testDirectProDebugUnitTest testPlayStoreDebugUnitTest --stacktrace
+      - name: Test & Assemble directPro Debug
+        run: ./gradlew testDirectProDebugUnitTest assembleDirectProDebug --stacktrace
 
-      - name: Assemble Debug APKs (directPro & playStore)
-        run: ./gradlew assembleDirectProDebug assemblePlayStoreDebug --stacktrace
+      - name: Test & Assemble playStore Debug
+        run: ./gradlew testPlayStoreDebugUnitTest assemblePlayStoreDebug --stacktrace
 
       - name: Upload directPro Debug APK
         uses: actions/upload-artifact@v4

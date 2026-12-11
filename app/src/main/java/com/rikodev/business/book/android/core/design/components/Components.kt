@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -319,7 +320,7 @@ fun Sparkline(
             val y = size.height - ((v - min) / range) * size.height
             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
-        androidx.compose.ui.graphics.drawscope.clipRect(right = size.width * progress.value) {
+        clipRect(right = size.width * progress.value) {
             drawPath(path, color, style = Stroke(strokeWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
         if (progress.value >= 1f) {

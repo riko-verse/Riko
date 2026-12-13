@@ -23,7 +23,7 @@ data class ParsedChatOrder(
 }
 
 object SmartBanglaChatParser {
-    private val PHONE_CANDIDATE = Regex("(?:\\+?88)?[\\s\\-.]*01[3-9](?:[\\s\\-.]*\\d){8}")
+    private val PHONE_CANDIDATE = Regex("(?:\\+?88)?[\\s\\-.]*0[\\s\\-.]*1[\\s\\-.]*[3-9](?:[\\s\\-.]*\\d){8}")
 
     private val NAME_PREFIX = Regex("^(?i)(?:customer\\s*name|recipient|customer|name|কাস্টমারের\\s*নাম|ক্রেতার\\s*নাম|ক্রেতা|নাম)\\s*[:\\-–]\\s*(.+)$")
     private val ADDR_PREFIX = Regex("^(?i)(?:delivery\\s*address|full\\s*address|address|location|ডেলিভারি\\s*ঠিকানা|পুরো\\s*ঠিকানা|ঠিকানা|লোকেশন|বাসা)\\s*[:\\-–]\\s*(.+)$")
@@ -210,7 +210,7 @@ object SmartBanglaChatParser {
 
     private fun stripPhoneFromOriginal(orig: String): String {
         // Match phone even when original line has Bengali digits ०-९
-        val bengaliAwarePhone = Regex("(?:\\+?[8৮]{2})?[\\s\\-.]*[0০][1১][3-9৩-৯](?:[\\s\\-.]*[0-9০-৯]){8}")
+        val bengaliAwarePhone = Regex("(?:\\+?[8৮]{2})?[\\s\\-.]*[0০][\\s\\-.]*[1১][\\s\\-.]*[3-9৩-৯](?:[\\s\\-.]*[0-9০-৯]){8}")
         return bengaliAwarePhone.replace(orig, "").trim()
     }
 

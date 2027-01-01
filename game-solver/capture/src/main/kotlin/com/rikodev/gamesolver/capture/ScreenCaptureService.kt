@@ -20,6 +20,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
+import com.rikodev.gamesolver.core.EmergencyStopController
 import com.rikodev.gamesolver.core.PixelFrame
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,6 +59,7 @@ class ScreenCaptureService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                EmergencyStopController.global.trigger("নোটিফিকেশনে জরুরি স্টপ চাপা হয়েছে")
                 stopCaptureInternal("জরুরি স্টপ চাপায় ক্যাপচার বন্ধ হয়েছে")
                 stopSelf()
                 return START_NOT_STICKY
@@ -148,11 +150,17 @@ class ScreenCaptureService : Service() {
         projection.registerCallback(projectionCallback, handler)
 
         val reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2)
+        activeThrottleIntervalMs = minIntervalMs.coerceAtLeast(MIN_FRAME_INTERVAL_MS)
         reader.setOnImageAvailableListener({ ir ->
             val image = ir.acquireLatestImage() ?: return@setOnImageAvailableListener
             try {
+                // ব্যাটারি ও গরম কমানো: যখন সেশন পজ/সেটলিংয়ে ফ্রেম দরকার নেই অথবা থ্রটল বিরতি পার হয়নি, পিক্সেল কপি ছাড়াই বাদ দেওয়া
+                if (!frameDemandEnabled) {
+                    droppedCounter.incrementAndGet()
+                    return@setOnImageAvailableListener
+                }
                 val nowMs = System.currentTimeMillis()
-                if (nowMs - lastProcessedAtMs < minIntervalMs) {
+                if (nowMs - lastProcessedAtMs < activeThrottleIntervalMs) {
                     droppedCounter.incrementAndGet()
                     return@setOnImageAvailableListener
                 }
@@ -248,8 +256,15 @@ class ScreenCaptureService : Service() {
         const val EXTRA_MIN_INTERVAL_MS = "extra_min_interval_ms"
 
         const val DEFAULT_FRAME_INTERVAL_MS = 350L
+        const val MIN_FRAME_INTERVAL_MS = 50L
         private const val CHANNEL_ID = "game_solver_capture_channel"
         private const val NOTIFICATION_ID = 1001
+
+        @Volatile
+        var frameDemandEnabled: Boolean = true
+
+        @Volatile
+        var activeThrottleIntervalMs: Long = DEFAULT_FRAME_INTERVAL_MS
 
         private val _latestFrame = MutableStateFlow<PixelFrame?>(null)
         val latestFrame: StateFlow<PixelFrame?> = _latestFrame.asStateFlow()

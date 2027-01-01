@@ -111,6 +111,10 @@ class CoachOverlayView(context: Context) : View(context) {
                 drawSafeBanner(canvas, w, h, current.messageBn, isWarning = true)
             }
 
+            is CoachFeedback.PlayerStatus -> {
+                drawSafeBanner(canvas, w, h, current.messageBn, isWarning = current.isWarning)
+            }
+
             is CoachFeedback.ActiveHint -> {
                 for (box in current.detectedBoxes) {
                     setExpandedBorderRect(box, w, h, paddingPx = 4f)

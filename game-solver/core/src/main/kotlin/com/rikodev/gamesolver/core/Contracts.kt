@@ -66,6 +66,11 @@ sealed interface CoachFeedback {
         val detectedBoxes: List<NormalizedRect> = emptyList(),
         val remainingMoves: Int = 1
     ) : CoachFeedback
+
+    data class PlayerStatus(
+        val messageBn: String,
+        val isWarning: Boolean = false
+    ) : CoachFeedback
 }
 
 /**

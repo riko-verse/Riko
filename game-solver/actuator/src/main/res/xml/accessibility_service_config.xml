@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- প্ল্যানের ধারা ১০ অনুযায়ী: এটি প্রকৃত accessibility tool নয়, তাই android:isAccessibilityTool ঘোষণা করা হয়নি -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagIncludeNotImportantViews"
+    android:canPerformGestures="true"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/actuator_service_description"
+    android:notificationTimeout="50" />

@@ -22,5 +22,6 @@ include(
     ":brain",
     ":capture",
     ":overlay",
+    ":actuator",
     ":app"
 )

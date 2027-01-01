@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="actuator_service_label">Game Solver Player Service</string>
+    <string name="actuator_service_description">শুধুমাত্র আপনার অনুমতি দেওয়া অফলাইন গেমে সলভারের হিসাব করা চাল ট্যাপ করে এবং অন্য অ্যাপ বা পেমেন্ট স্ক্রিন এলে সাথে সাথে বন্ধ হয়।</string>
+</resources>

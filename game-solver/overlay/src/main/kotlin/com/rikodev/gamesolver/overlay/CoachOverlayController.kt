@@ -11,6 +11,7 @@ import android.view.Gravity
 import android.view.WindowManager
 import android.widget.TextView
 import com.rikodev.gamesolver.core.CoachFeedback
+import com.rikodev.gamesolver.core.EmergencyStopController
 import com.rikodev.gamesolver.core.HintLevel
 import com.rikodev.gamesolver.core.Move
 import com.rikodev.gamesolver.core.MoveSink
@@ -116,6 +117,7 @@ class CoachOverlayController(
             setBackgroundColor(Color.argb(225, 198, 40, 40))
             setPadding(26, 14, 26, 14)
             setOnClickListener {
+                EmergencyStopController.global.trigger("ভাসমান জরুরি স্টপ বোতাম চাপা হয়েছে")
                 hide()
                 onEmergencyStop()
             }

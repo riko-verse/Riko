@@ -13,12 +13,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /**
  * কোচ মোডের মূল সমন্বয়কারী:
- * ScreenCaptureService (চোখ) -> WaterSortPlugin (মাথা) -> CoachOverlayController (কোচ আউটপুট)।
+ * ScreenCaptureService (চোখ) -> WaterSortPlugin (মাথা) -> CoachOverlayController (Coach MoveSink)।
+ * ব্যাটারি বাঁচাতে বোর্ড অপরিবর্তিত থাকলে স্বয়ংক্রিয়ভাবে idle backoff বিরতি দেয়।
  */
 class CoachSessionCoordinator(
     private val overlayController: CoachOverlayController,
@@ -43,10 +45,15 @@ class CoachSessionCoordinator(
 
     fun start() {
         stop()
+        ScreenCaptureService.frameDemandEnabled = true
+        ScreenCaptureService.activeThrottleIntervalMs = targetProfile.throttlePolicy.minCaptureIntervalMs
+
         val sessionScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         scope = sessionScope
         overlayController.hintLevel = hintLevel
         overlayController.show()
+
+        var lastStateSignature: String? = null
 
         loopJob = sessionScope.launch {
             ScreenCaptureService.latestFrame.collectLatest { frame ->
@@ -74,9 +81,21 @@ class CoachSessionCoordinator(
                         overlayController.showUncertain(moveCheck.reasonBn, totalMs)
                         return@collectLatest
                     }
+                    // একই হিন্ট বারবার থাকলে ক্যাপচার থ্রটল বাড়িয়ে ফোন ঠান্ডা রাখা
+                    val sig = feedback.move.descriptionBn
+                    ScreenCaptureService.activeThrottleIntervalMs = if (sig == lastStateSignature) {
+                        targetProfile.throttlePolicy.coachIdleBackoffMs
+                    } else {
+                        lastStateSignature = sig
+                        targetProfile.throttlePolicy.minCaptureIntervalMs
+                    }
+                } else {
+                    lastStateSignature = null
+                    ScreenCaptureService.activeThrottleIntervalMs = targetProfile.throttlePolicy.minCaptureIntervalMs
                 }
 
                 overlayController.renderFeedback(feedback, totalMs)
+                delay(targetProfile.throttlePolicy.minCaptureIntervalMs)
             }
         }
     }

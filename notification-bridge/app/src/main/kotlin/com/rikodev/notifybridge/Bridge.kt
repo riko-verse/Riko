@@ -32,8 +32,8 @@ object Bridge {
         val key = SecretKeySpec(Base64.decode(keyB64, Base64.DEFAULT), "AES")
         val out = mutableListOf<Notice>()
         for (i in 0 until arr.length()) {
-            val m = arr.getJSONObject(i)
             try {
+                val m = arr.getJSONObject(i)
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                 cipher.init(Cipher.DECRYPT_MODE, key,
                     GCMParameterSpec(128, Base64.decode(m.getString("iv"), Base64.DEFAULT)))
@@ -55,11 +55,14 @@ object Bridge {
 
     fun history(ctx: Context): List<Notice> {
         val raw = prefs(ctx).getString("history", "[]") ?: "[]"
-        val arr = JSONArray(raw); val out = mutableListOf<Notice>()
+        val arr = try { JSONArray(raw) } catch (e: Exception) { return emptyList() }
+        val out = mutableListOf<Notice>()
         for (i in 0 until arr.length()) {
-            val j = arr.getJSONObject(i)
-            out += Notice(j.getString("id"), j.getString("title"), j.getString("body"),
-                j.optInt("priority", 1), j.optLong("time", 0))
+            try {
+                val j = arr.getJSONObject(i)
+                out += Notice(j.optString("id", "$i"), j.optString("title", "Riko"),
+                    j.optString("body", ""), j.optInt("priority", 1), j.optLong("time", 0))
+            } catch (e: Exception) { /* one bad entry must not kill the app */ }
         }
         return out
     }

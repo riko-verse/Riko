@@ -351,7 +351,7 @@ class MainActivity : Activity() {
         root.addView(hHead)
 
         // ---------- History cards ----------
-        val history = Bridge.history(this)
+        val history = try { Bridge.history(this) } catch (e: Exception) { emptyList() }
         if (history.isEmpty()) {
             val empty = card(26).apply { gravity = Gravity.CENTER_HORIZONTAL }
             empty.addView(iconBox(R.drawable.ic_bell, 56, 30))
@@ -382,7 +382,10 @@ class MainActivity : Activity() {
                     })
                 })
                 if (n.priority >= 2) top.addView(badge("জরুরি", orange, orangeBg).apply {
-                    (layoutParams as LinearLayout.LayoutParams).rightMargin = dp(6)
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { rightMargin = dp(6) }
                 })
                 top.addView(label("›", 26f, muted).apply { gravity = Gravity.CENTER })
                 c.addView(top)

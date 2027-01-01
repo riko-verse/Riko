@@ -13,6 +13,7 @@ import kotlin.concurrent.thread
 
 class NotifyService : Service() {
     @Volatile private var running = true
+    @Volatile private var threadStarted = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -25,6 +26,8 @@ class NotifyService : Service() {
             .setContentTitle("Riko Notify চলতেছে")
             .setContentText("Muse-এর খবরের জন্য শুনতেছি")
             .setOngoing(true).setPriority(NotificationCompat.PRIORITY_LOW).build())
+        if (threadStarted) return START_STICKY
+        threadStarted = true
         thread(isDaemon = true) {
             while (running) {
                 try { poll(nm) } catch (e: Exception) {

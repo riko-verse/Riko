@@ -12,3 +12,7 @@ dependencies {
     api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     testImplementation(kotlin("test"))
 }
+
+tasks.test {
+    jvmArgs("-Djava.awt.headless=true", "-Dfile.encoding=UTF-8")
+}

@@ -11,3 +11,7 @@ dependencies {
     api(project(":core"))
     testImplementation(kotlin("test"))
 }
+
+tasks.test {
+    jvmArgs("-Djava.awt.headless=true", "-Dfile.encoding=UTF-8")
+}

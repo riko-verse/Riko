@@ -13,8 +13,6 @@ import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import com.rikodev.gamesolver.capture.ScreenCaptureService
 import com.rikodev.gamesolver.core.HintLevel
 import com.rikodev.gamesolver.overlay.CoachOverlayController
@@ -26,36 +24,11 @@ import com.rikodev.gamesolver.overlay.CoachOverlayController
  * - হিন্টের তিন ধাপ নির্বাচন (ইশারা / চাল / ব্যাখ্যা)
  * - জরুরি স্টপ
  */
-class MainActivity : AppCompatActivity() {
+class MainActivity : Activity() {
 
     private lateinit var overlayController: CoachOverlayController
     private lateinit var coordinator: CoachSessionCoordinator
     private lateinit var statusText: TextView
-
-    private val projectionLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
-            val metrics = resources.displayMetrics
-            val startIntent = ScreenCaptureService.createStartIntent(
-                context = this,
-                resultCode = result.resultCode,
-                resultData = result.data!!,
-                width = metrics.widthPixels,
-                height = metrics.heightPixels,
-                densityDpi = metrics.densityDpi
-            )
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(startIntent)
-            } else {
-                startService(startIntent)
-            }
-            coordinator.start()
-            statusText.text = "অবস্থা: কোচ মোড চালু আছে"
-        } else {
-            statusText.text = "অবস্থা: স্ক্রিন শেয়ার অনুমতি দেওয়া হয়নি"
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -93,7 +66,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val hintCycleBtn = Button(this).apply {
-            text = "হিন্ট ধাপ: চাল (তীর + হাইলাইট)"
+            text = "হিন্ট ধাপ: ২. চাল (তীর + হাইলাইট)"
             setOnClickListener {
                 val next = when (coordinator.hintLevel) {
                     HintLevel.NUDGE -> HintLevel.MOVE
@@ -128,6 +101,33 @@ class MainActivity : AppCompatActivity() {
         setContentView(root)
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_MEDIA_PROJECTION) {
+            if (resultCode == RESULT_OK && data != null) {
+                val metrics = resources.displayMetrics
+                val startIntent = ScreenCaptureService.createStartIntent(
+                    context = this,
+                    resultCode = resultCode,
+                    resultData = data,
+                    width = metrics.widthPixels,
+                    height = metrics.heightPixels,
+                    densityDpi = metrics.densityDpi
+                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(startIntent)
+                } else {
+                    startService(startIntent)
+                }
+                coordinator.start()
+                statusText.text = "অবস্থা: কোচ মোড চালু আছে"
+            } else {
+                statusText.text = "অবস্থা: স্ক্রিন শেয়ার অনুমতি দেওয়া হয়নি"
+            }
+        }
+    }
+
     private fun requestOverlayPermission() {
         if (Settings.canDrawOverlays(this)) {
             statusText.text = "অবস্থা: ওভারলে অনুমতি ইতোমধ্যে দেওয়া আছে"
@@ -147,7 +147,8 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        projectionLauncher.launch(manager.createScreenCaptureIntent())
+        @Suppress("DEPRECATION")
+        startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_MEDIA_PROJECTION)
     }
 
     private fun stopCoachSession() {
@@ -161,5 +162,9 @@ class MainActivity : AppCompatActivity() {
             coordinator.stop()
         }
         super.onDestroy()
+    }
+
+    companion object {
+        private const val REQUEST_MEDIA_PROJECTION = 2001
     }
 }

@@ -54,7 +54,28 @@ class WaterSortVision(
         frame: PixelFrame,
         overrideTubeBoxes: List<PixelBox>? = null
     ): PerceptionOutcome {
-        val boxes = overrideTubeBoxes ?: detectTubeBoxes(frame)
+        if (overrideTubeBoxes != null) {
+            return perceiveWithBoxes(frame, overrideTubeBoxes)
+        }
+
+        val rimBoxes = detectTubesByTopRimAndWalls(frame)
+        if (rimBoxes.size >= 3) {
+            val primary = perceiveWithBoxes(frame, rimBoxes)
+            if (primary is PerceptionOutcome.Success) {
+                return primary
+            }
+        }
+
+        // রিম ডিটেক্টরে কোনো হালকা বৃত্তের কারণে ১টি টিউব বাদ পড়লে উল্লম্ব দেয়াল রিজ ডিটেক্টরের সাথে সমন্বয় করে পুনরায় যাচাই
+        val ridgeBoxes = detectTubesByVerticalRidges(frame)
+        val mergedBoxes = mergeComplementaryBoxes(rimBoxes, ridgeBoxes)
+        return perceiveWithBoxes(frame, mergedBoxes)
+    }
+
+    private fun perceiveWithBoxes(
+        frame: PixelFrame,
+        boxes: List<PixelBox>
+    ): PerceptionOutcome {
         if (boxes.size < 3) {
             return PerceptionOutcome.Uncertain("বুঝতে পারছি না: পর্যাপ্ত টিউব খুঁজে পাওয়া যায়নি (${boxes.size})")
         }
@@ -166,247 +187,538 @@ class WaterSortVision(
 
     /**
      * কোনো পূর্বনির্ধারিত স্থানাঙ্ক ছাড়াই স্ক্রিনের বোর্ড অঞ্চল থেকে সব টিউব (খালি টিউবসহ) খুঁজে বের করে।
-     * পদ্ধতি: সমান্তরাল উল্লম্ব কাঁচের দেয়াল (vertical glass wall ridge) + নিচের তলা ও ওপরের রিম যাচাই।
+     * পদ্ধতি:
+     * ১. দুই-পাশে কনট্রাস্ট থাকা উল্লম্বভাবে সুষম কাঁচের দেয়াল রিজ (two-sided vertical ridge) শনাক্ত করা
+     * ২. দেয়ালের নিজস্ব কাঁচের রং (wallColor) মেপে বাম দেয়াল (ডানে বাঁকানো তলা/রিম) ও ডান দেয়াল (বামে বাঁকানো তলা/রিম) আলাদা করা
+     * ৩. বাম ও ডান দেয়াল মিলিয়ে নিখুঁত [x1, y1, x2, y2] বক্স বের করা
      */
     fun detectTubeBoxes(frame: PixelFrame): List<PixelBox> {
+        val rimDetected = detectTubesByTopRimAndWalls(frame)
+        val ridgeDetected = detectTubesByVerticalRidges(frame)
+        return mergeComplementaryBoxes(rimDetected, ridgeDetected)
+    }
+
+    private fun mergeComplementaryBoxes(
+        primary: List<PixelBox>,
+        secondary: List<PixelBox>
+    ): List<PixelBox> {
+        if (primary.isEmpty()) return secondary
+        if (secondary.isEmpty()) return primary
+
+        val combined = ArrayList<PixelBox>(primary.size + secondary.size)
+        combined.addAll(primary)
+        for (cand in secondary) {
+            val overlapsExisting = combined.any { existing ->
+                abs(existing.centerX - cand.centerX) < minOf(existing.width, cand.width) * 0.65 &&
+                    abs(existing.centerY - cand.centerY) < minOf(existing.height, cand.height) * 0.65
+            }
+            if (!overlapsExisting) {
+                combined.add(cand)
+            }
+        }
+        return orderBoxesInRows(combined)
+    }
+
+    /**
+     * প্রাথমিক টিউব ডিটেক্টর:
+     * প্রতিটি টিউবের মুখের অনুভূমিক কাঁচের রিম বার + সেই একই কাঁচের রঙের বাম/ডান দেয়াল ও নিচের তলা যাচাই করে।
+     * এতে খালি ও ভর্তি সব টিউব ১-২ পিক্সেল নিখুঁতভাবে ধরা পড়ে।
+     */
+    private fun detectTubesByTopRimAndWalls(frame: PixelFrame): List<PixelBox> {
         val boardPx = boardRegion.toPixelBox(frame.width, frame.height)
         val w = frame.width
         val h = frame.height
 
-        val dxOut = (w * 0.008).roundToInt().coerceAtLeast(6)   // ~8-9px at 1080w
-        val dySmooth = (h * 0.005).roundToInt().coerceAtLeast(8) // ~12px at 2400h
-        val minWallRun = (h * 0.14).roundToInt()                 // ~336px at 2400h
-        val minTubeW = (w * 0.09).roundToInt()                   // ~97px
-        val maxTubeW = (w * 0.23).roundToInt()                   // ~248px
+        val minRimW = (w * 0.11).roundToInt()
+        val maxRimW = (w * 0.22).roundToInt()
+        val dyAbove = (h * 0.004).roundToInt().coerceAtLeast(8)
+        val minWallSpan = (h * 0.15).roundToInt()
 
-        // ১. বোর্ডের ভেতরে উল্লম্ব দেয়াল পিক্সেল চিহ্নিত করা:
-        //    বাম দেয়াল: বামের বাইরের ব্যাকগ্রাউন্ডের সাথে স্পষ্ট পার্থক্য এবং উল্লম্বভাবে মসৃণ স্ট্রোক
-        //    ডান দেয়াল: ডানের বাইরের ব্যাকগ্রাউন্ডের সাথে স্পষ্ট পার্থক্য এবং উল্লম্বভাবে মসৃণ স্ট্রোক
-        data class VerticalSpan(val x: Int, val yStart: Int, val yEnd: Int, val strength: Double)
+        val rawBoxes = ArrayList<PixelBox>()
+        val yMin = boardPx.y1.coerceAtLeast(dyAbove + 2)
+        val yMax = (boardPx.y2 - minWallSpan).coerceAtLeast(yMin)
+        val xMin = boardPx.x1.coerceAtLeast(2)
+        val xMax = (boardPx.x2 - 4).coerceAtMost(w - 5)
 
-        fun findWallSpans(isLeftWall: Boolean): List<VerticalSpan> {
-            val rawSpans = ArrayList<VerticalSpan>()
-            val xMin = (boardPx.x1 + dxOut + 2).coerceAtLeast(dxOut + 1)
-            val xMax = (boardPx.x2 - dxOut - 2).coerceAtMost(w - dxOut - 2)
-            val yMin = boardPx.y1.coerceAtLeast(dySmooth + 1)
-            val yMax = boardPx.y2.coerceAtMost(h - dySmooth - 2)
-
+        for (y in yMin..yMax step 2) {
+            var runStart = -1
             for (x in xMin..xMax) {
-                var runStart = -1
-                var runContrastSum = 0.0
-                var runCount = 0
-                var gapTolerance = 0
-
-                for (y in yMin..yMax step 2) {
-                    val vDiff = rgbL1(frame, x, y, x, y + dySmooth)
-                    val outX = if (isLeftWall) x - dxOut else x + dxOut
-                    val outContrast = rgbL1(frame, x, y, outX, y)
-
-                    // কাঁচের বর্ডার উল্লম্বভাবে মসৃণ (vDiff ছোট) কিন্তু বাইরের ব্যাকগ্রাউন্ড থেকে আলাদা (outContrast >= 28)
-                    val isWallPixel = vDiff <= 18 && outContrast >= 28
-                    if (isWallPixel) {
-                        if (runStart < 0) {
-                            runStart = y
-                            runContrastSum = 0.0
-                            runCount = 0
-                        }
-                        runContrastSum += outContrast
-                        runCount++
-                        gapTolerance = 0
-                    } else if (runStart >= 0) {
-                        gapTolerance += 2
-                        if (gapTolerance > 18) {
-                            val runEnd = y - gapTolerance
-                            if (runEnd - runStart >= minWallRun && runCount > 10) {
-                                rawSpans.add(
-                                    VerticalSpan(
-                                        x = x,
-                                        yStart = runStart,
-                                        yEnd = runEnd,
-                                        strength = runContrastSum / runCount
-                                    )
-                                )
-                            }
-                            runStart = -1
-                            gapTolerance = 0
+                val hSmooth = rgbL1(frame, x, y, x + 3, y) <= 14
+                val vStep = rgbL1(frame, x, y, x, y - dyAbove) >= 10
+                if (hSmooth && vStep) {
+                    if (runStart < 0) runStart = x
+                } else if (runStart >= 0) {
+                    val rimEnd = x + 2
+                    val rimW = rimEnd - runStart
+                    if (rimW in minRimW..maxRimW) {
+                        tryExtractTubeFromRim(frame, runStart, rimEnd, y, minWallSpan)?.let {
+                            rawBoxes.add(it)
                         }
                     }
+                    runStart = -1
                 }
-                if (runStart >= 0) {
-                    val runEnd = yMax - gapTolerance
-                    if (runEnd - runStart >= minWallRun && runCount > 10) {
-                        rawSpans.add(
-                            VerticalSpan(
-                                x = x,
-                                yStart = runStart,
-                                yEnd = runEnd,
-                                strength = runContrastSum / runCount
-                            )
-                        )
+            }
+            if (runStart >= 0) {
+                val rimEnd = xMax + 2
+                val rimW = rimEnd - runStart
+                if (rimW in minRimW..maxRimW) {
+                    tryExtractTubeFromRim(frame, runStart, rimEnd, y, minWallSpan)?.let {
+                        rawBoxes.add(it)
+                    }
+                }
+            }
+        }
+
+        if (rawBoxes.isEmpty()) return emptyList()
+
+        // একই টিউবের পরপর রিম সারিগুলো (যেমন y=456, 458, 460) একত্র করা
+        val deduped = ArrayList<PixelBox>()
+        for (box in rawBoxes.sortedWith(compareBy({ it.y1 }, { it.x1 }))) {
+            val duplicate = deduped.any { prev ->
+                abs(prev.y1 - box.y1) <= 24 && abs(prev.x1 - box.x1) <= 24
+            }
+            if (!duplicate) {
+                deduped.add(box)
+            }
+        }
+
+        return orderBoxesInRows(deduped)
+    }
+
+    private fun tryExtractTubeFromRim(
+        frame: PixelFrame,
+        rimX1: Int,
+        rimX2: Int,
+        rimY: Int,
+        minWallSpan: Int
+    ): PixelBox? {
+        val rimColor = ColorScience.sampleMedianRgb(
+            frame = frame,
+            xStart = rimX1 + 14,
+            yStart = rimY,
+            xEnd = (rimX2 - 14).coerceAtLeast(rimX1 + 14),
+            yEnd = (rimY + 2).coerceAtMost(frame.height - 1),
+            step = 3
+        )
+
+        val wallCheckTop = (rimY + 20).coerceAtMost(frame.height - 2)
+        val wallCheckBottom = (rimY + minWallSpan).coerceAtMost(frame.height - 2)
+        if (wallCheckBottom - wallCheckTop < minWallSpan / 2) return null
+
+        // আসল রিম একটি পাতলা অনুভূমিক কাঁচের বার (~8px পুরু), তাই রিমের ১৪px নিচে আলাদা রং (তরল বা খালি ব্যাকগ্রাউন্ড) থাকে;
+        // কিন্তু ওপরের সারির তলার নিচের ফাঁকা ব্যাকগ্রাউন্ডে rimY এবং rimY+14 একই ব্যাকগ্রাউন্ড (পার্থক্য ০), তাই তা বাদ পড়ে।
+        val xRimMid = (rimX1 + rimX2) / 2
+        val dyBelowRim = (frame.height * 0.006).roundToInt().coerceAtLeast(12)
+        if (rgbL1(frame, xRimMid, rimY + 1, xRimMid, (rimY + dyBelowRim).coerceAtMost(frame.height - 1)) < 14) {
+            return null
+        }
+
+        val dxOut = (frame.width * 0.008).roundToInt().coerceAtLeast(7)
+        val yWallMid = (wallCheckTop + wallCheckBottom) / 2
+        val insetMax = ((rimX2 - rimX1) * 0.14).roundToInt().coerceAtLeast(16)
+        var xLeftOuter = -1
+        for (x in rimX1..(rimX1 + insetMax).coerceAtMost(frame.width - 4)) {
+            val outX = (x - dxOut).coerceAtLeast(1)
+            if (rgbL1(frame, x + 2, yWallMid, outX, yWallMid) >= 11 &&
+                isUniformWallStroke(frame, x + 2, wallCheckTop, wallCheckBottom, rimColor)
+            ) {
+                xLeftOuter = x
+                break
+            }
+        }
+        if (xLeftOuter < 0) return null
+
+        var xRightOuter = -1
+        for (x in rimX2 downTo (rimX2 - insetMax).coerceAtLeast(4)) {
+            val outX = (x + dxOut).coerceAtMost(frame.width - 2)
+            if (rgbL1(frame, x - 2, yWallMid, outX, yWallMid) >= 11 &&
+                isUniformWallStroke(frame, x - 2, wallCheckTop, wallCheckBottom, rimColor)
+            ) {
+                xRightOuter = x
+                break
+            }
+        }
+        if (xRightOuter < 0) return null
+
+        val tubeW = xRightOuter - xLeftOuter
+        if (tubeW < (frame.width * 0.10).roundToInt()) return null
+
+        val xMid = (xLeftOuter + xRightOuter) / 2
+        val bottomMin = (rimY + (tubeW * 2.3).roundToInt()).coerceAtMost(frame.height - 3)
+        val bottomMax = (rimY + (tubeW * 3.6).roundToInt()).coerceAtMost(frame.height - 3)
+        var yBottom = -1
+        for (yB in bottomMax downTo bottomMin) {
+            if (colorL1(frame, xMid, yB, rimColor) <= 32) {
+                yBottom = yB
+                break
+            }
+        }
+        if (yBottom < 0) return null
+
+        return PixelBox(
+            x1 = xLeftOuter,
+            y1 = rimY,
+            x2 = xRightOuter,
+            y2 = yBottom
+        )
+    }
+
+    private fun orderBoxesInRows(boxes: List<PixelBox>): List<PixelBox> {
+        if (boxes.isEmpty()) return emptyList()
+        val widths = boxes.map { it.width }.sorted()
+        val medianW = widths[widths.size / 2]
+        val heights = boxes.map { it.height }.sorted()
+        val medianH = heights[heights.size / 2]
+
+        val filtered = boxes.filter { box ->
+            abs(box.width - medianW) <= medianW * 0.16 &&
+                abs(box.height - medianH) <= medianH * 0.16
+        }
+        if (filtered.isEmpty()) return emptyList()
+
+        val rowThreshold = (medianH * 0.45).roundToInt()
+        val rows = ArrayList<MutableList<PixelBox>>()
+        for (box in filtered.sortedBy { it.y1 }) {
+            val row = rows.firstOrNull { abs(it[0].y1 - box.y1) <= rowThreshold }
+            if (row != null) row.add(box) else rows.add(mutableListOf(box))
+        }
+
+        val ordered = ArrayList<PixelBox>(filtered.size)
+        for (row in rows) {
+            row.sortBy { it.x1 }
+            for (box in row) {
+                val prev = ordered.lastOrNull()
+                if (prev == null || abs(prev.y1 - box.y1) > rowThreshold || box.x1 >= prev.x2 - 8) {
+                    ordered.add(box)
+                }
+            }
+        }
+        return ordered
+    }
+
+    private fun detectTubesByVerticalRidges(frame: PixelFrame): List<PixelBox> {
+        val boardPx = boardRegion.toPixelBox(frame.width, frame.height)
+        val w = frame.width
+        val h = frame.height
+
+        val dxRidge = (w * 0.0065).roundToInt().coerceAtLeast(6)  // ~7px at 1080w (wall thickness ~6-7px)
+        val dySmooth = (h * 0.005).roundToInt().coerceAtLeast(8)  // ~12px at 2400h
+        val minWallRun = (h * 0.13).roundToInt()                  // ~312px at 2400h
+        val minTubeW = (w * 0.11).roundToInt()                    // ~118px
+        val maxTubeW = (w * 0.185).roundToInt()                   // ~200px (prevents bridging across neighbor tube gap!)
+
+        data class WallRidge(
+            val xCenter: Int,
+            val xMin: Int,
+            val xMax: Int,
+            val yStart: Int,
+            val yEnd: Int,
+            val wallColor: RgbColor
+        )
+
+        val rawColumns = ArrayList<WallRidge>()
+        val xScanMin = (boardPx.x1 + dxRidge + 2).coerceAtLeast(dxRidge + 1)
+        val xScanMax = (boardPx.x2 - dxRidge - 2).coerceAtMost(w - dxRidge - 2)
+        val yScanMin = boardPx.y1.coerceAtLeast(dySmooth + 1)
+        val yScanMax = boardPx.y2.coerceAtMost(h - dySmooth - 2)
+
+        for (x in xScanMin..xScanMax) {
+            var runStart = -1
+            var totalRows = 0
+            var leftOkRows = 0
+            var rightOkRows = 0
+            var gapPx = 0
+
+            fun tryEmitSpan(runEnd: Int) {
+                if (runEnd - runStart >= minWallRun &&
+                    totalRows >= 95 &&
+                    leftOkRows >= totalRows * 0.65 &&
+                    rightOkRows >= totalRows * 0.65
+                ) {
+                    val wc = ColorScience.sampleMedianRgb(frame, x, runStart + 30, x, runEnd - 30, step = 4)
+                    // ভেতরের ৩ পিক্সেল ব্যাকগ্রাউন্ড ফাঁক (moat) বাদ দিতে: দেয়ালের রং অবশ্যই বাইরের ব্যাকগ্রাউন্ড থেকে আলাদা হতে হবে
+                    if (isDistinctFromOutsideBackground(frame, x, runStart, runEnd, wc) &&
+                        isUniformWallStroke(frame, x, runStart + 24, runEnd - 24, wc)
+                    ) {
+                        rawColumns.add(WallRidge(x, x, x, runStart, runEnd, wc))
                     }
                 }
             }
 
-            // পাশাপাশি x কলামগুলোর (যেমন 7px চওড়া দেয়াল x=80..86) স্প্যানগুলোকে বাইরের কিনারায় একত্র করা
-            return clusterByXAndY(
-                items = rawSpans,
-                xOf = { it.x },
-                y1Of = { it.yStart },
-                y2Of = { it.yEnd },
-                pickRepresentative = { grp ->
-                    val edgeX = if (isLeftWall) grp.minOf { it.x } else grp.maxOf { it.x }
-                    VerticalSpan(
-                        x = edgeX,
-                        yStart = grp.minOf { it.yStart },
-                        yEnd = grp.maxOf { it.yEnd },
-                        strength = grp.maxOf { it.strength }
-                    )
+            for (y in yScanMin..yScanMax step 2) {
+                val vDiff = rgbL1(frame, x, y, x, y + dySmooth)
+                val leftContrast = rgbL1(frame, x, y, x - dxRidge, y)
+                val rightContrast = rgbL1(frame, x, y, x + dxRidge, y)
+
+                val isRidge = vDiff <= 24 && max(leftContrast, rightContrast) >= 18
+                if (isRidge) {
+                    if (runStart < 0) {
+                        runStart = y
+                        totalRows = 0
+                        leftOkRows = 0
+                        rightOkRows = 0
+                    }
+                    totalRows++
+                    if (leftContrast >= 16) leftOkRows++
+                    if (rightContrast >= 16) rightOkRows++
+                    gapPx = 0
+                } else if (runStart >= 0) {
+                    gapPx += 2
+                    if (gapPx > 32) {
+                        tryEmitSpan(y - gapPx)
+                        runStart = -1
+                        gapPx = 0
+                    }
                 }
-            )
+            }
+            if (runStart >= 0) {
+                tryEmitSpan(yScanMax - gapPx)
+            }
         }
 
-        val leftWalls = findWallSpans(isLeftWall = true)
-        val rightWalls = findWallSpans(isLeftWall = false)
-        if (leftWalls.isEmpty() || rightWalls.isEmpty()) return emptyList()
+        if (rawColumns.size < 2) return emptyList()
 
+        // পাশাপাশি x কলামগুলোকে (যেমন 7px চওড়া দেয়াল x=80..86) একটি করে WallRidge-এ একত্র করা
+        val walls = clusterByXAndY(
+            items = rawColumns,
+            xOf = { it.xCenter },
+            y1Of = { it.yStart },
+            y2Of = { it.yEnd },
+            pickRepresentative = { grp ->
+                val minX = grp.minOf { it.xMin }
+                val maxX = grp.maxOf { it.xMax }
+                val midIdx = grp.size / 2
+                val repColor = grp[midIdx].wallColor
+                // পুরো ~7px চওড়া স্ট্রোকের আসল বাম ও ডান কিনারা মাপা
+                val yProbe = (grp.minOf { it.yStart } + grp.maxOf { it.yEnd }) / 2
+                var outerLeft = minX
+                while (outerLeft > 1 && colorL1(frame, outerLeft - 1, yProbe, repColor) <= 24) {
+                    outerLeft--
+                }
+                var outerRight = maxX
+                while (outerRight < w - 2 && colorL1(frame, outerRight + 1, yProbe, repColor) <= 24) {
+                    outerRight++
+                }
+                WallRidge(
+                    xCenter = (outerLeft + outerRight) / 2,
+                    xMin = outerLeft,
+                    xMax = outerRight,
+                    yStart = grp.minOf { it.yStart },
+                    yEnd = grp.maxOf { it.yEnd },
+                    wallColor = repColor
+                )
+            }
+        )
+
+        // বাম দেয়াল বনাম ডান দেয়াল জোড়া মেলানো: তলা ও ওপরের রিমে কাঁচের রং ভেতরের দিকে বেঁকে গেছে কিনা দেখা
         val candidateBoxes = ArrayList<PixelBox>()
-        val usedRight = BooleanArray(rightWalls.size)
+        val sortedWalls = walls.sortedWith(compareBy({ it.yStart / 100 }, { it.xCenter }))
+        val usedWall = BooleanArray(sortedWalls.size)
 
-        for (lw in leftWalls) {
-            var bestIdx = -1
-            var bestWidth = Int.MAX_VALUE
-            for (rIdx in rightWalls.indices) {
-                if (usedRight[rIdx]) continue
-                val rw = rightWalls[rIdx]
-                val width = rw.x - lw.x
-                if (width !in minTubeW..maxTubeW) continue
+        for (i in sortedWalls.indices) {
+            if (usedWall[i]) continue
+            val lw = sortedWalls[i]
+
+            var bestRightIdx = -1
+            var bestBox: PixelBox? = null
+
+            for (j in i + 1 until sortedWalls.size) {
+                if (usedWall[j]) continue
+                val rw = sortedWalls[j]
+                val outerWidth = rw.xMax - lw.xMin
+                if (outerWidth < minTubeW) continue
+                if (outerWidth > maxTubeW) {
+                    if (abs(rw.yStart - lw.yStart) < h * 0.05) break else continue
+                }
 
                 val overlapTop = max(lw.yStart, rw.yStart)
                 val overlapBottom = minOf(lw.yEnd, rw.yEnd)
-                val overlap = overlapBottom - overlapTop
-                if (overlap < minWallRun * 0.80) continue
-                if (abs(lw.yStart - rw.yStart) > (h * 0.04)) continue
+                if (overlapBottom - overlapTop < minWallRun * 0.80) continue
+                if (abs(lw.yStart - rw.yStart) > h * 0.04) continue
 
-                // নিচের গোলাকার তলা বা ওপরের রিম যাচাই যাতে দুই টিউবের মাঝের ফাঁক টিউব বলে ভুল না হয়
-                val refined = refineTubeVerticalBounds(frame, lw.x, rw.x, overlapTop, overlapBottom)
-                    ?: continue
-
-                val aspect = refined.height.toDouble() / refined.width.toDouble()
-                if (aspect !in 2.0..4.5) continue
-
-                if (width < bestWidth) {
-                    bestWidth = width
-                    bestIdx = rIdx
+                val refined = verifyAndRefineTubePair(
+                    frame = frame,
+                    xLeftOuter = lw.xMin,
+                    xRightOuter = rw.xMax,
+                    wallTop = overlapTop,
+                    wallBottom = overlapBottom,
+                    wallColor = lw.wallColor
+                )
+                if (refined != null) {
+                    bestRightIdx = j
+                    bestBox = refined
+                    break
                 }
             }
 
-            if (bestIdx >= 0) {
-                val rw = rightWalls[bestIdx]
-                val refined = refineTubeVerticalBounds(
-                    frame,
-                    lw.x,
-                    rw.x,
-                    max(lw.yStart, rw.yStart),
-                    minOf(lw.yEnd, rw.yEnd)
-                )
-                if (refined != null) {
-                    usedRight[bestIdx] = true
-                    candidateBoxes.add(refined)
-                }
+            if (bestRightIdx >= 0 && bestBox != null) {
+                usedWall[i] = true
+                usedWall[bestRightIdx] = true
+                candidateBoxes.add(bestBox)
             }
         }
 
         if (candidateBoxes.isEmpty()) return emptyList()
 
-        // ডুপ্লিকেট বা ওভারল্যাপিং বক্স বাদ দেওয়া এবং আকার সামঞ্জস্য যাচাই
         val widths = candidateBoxes.map { it.width }.sorted()
         val medianW = widths[widths.size / 2]
         val heights = candidateBoxes.map { it.height }.sorted()
         val medianH = heights[heights.size / 2]
 
         val filtered = candidateBoxes.filter { box ->
-            abs(box.width - medianW) <= medianW * 0.18 &&
-                abs(box.height - medianH) <= medianH * 0.18
+            abs(box.width - medianW) <= medianW * 0.16 &&
+                abs(box.height - medianH) <= medianH * 0.16
         }
 
-        // সারি অনুযায়ী সাজানো: ওপরের সারি আগে, প্রতিটি সারিতে বাম থেকে ডানে
         val rowThreshold = (medianH * 0.45).roundToInt()
-        val sortedByY = filtered.sortedBy { it.y1 }
         val rows = ArrayList<MutableList<PixelBox>>()
-        for (box in sortedByY) {
-            val matchingRow = rows.firstOrNull { row -> abs(row[0].y1 - box.y1) <= rowThreshold }
-            if (matchingRow != null) {
-                matchingRow.add(box)
-            } else {
-                rows.add(mutableListOf(box))
-            }
+        for (box in filtered.sortedBy { it.y1 }) {
+            val row = rows.firstOrNull { abs(it[0].y1 - box.y1) <= rowThreshold }
+            if (row != null) row.add(box) else rows.add(mutableListOf(box))
         }
 
-        val finalOrdered = ArrayList<PixelBox>(filtered.size)
+        val ordered = ArrayList<PixelBox>(filtered.size)
         for (row in rows) {
             row.sortBy { it.x1 }
-            // একই সারিতে ওভারল্যাপ করা ডুপ্লিকেট থাকলে বাদ দেওয়া
             for (box in row) {
-                val prev = finalOrdered.lastOrNull()
+                val prev = ordered.lastOrNull()
                 if (prev == null || abs(prev.y1 - box.y1) > rowThreshold || box.x1 >= prev.x2 - 8) {
-                    finalOrdered.add(box)
+                    ordered.add(box)
                 }
             }
         }
-
-        return finalOrdered
+        return ordered
     }
 
-    private fun refineTubeVerticalBounds(
+    private fun isDistinctFromOutsideBackground(
         frame: PixelFrame,
-        xLeft: Int,
-        xRight: Int,
-        wallTop: Int,
-        wallBottom: Int
-    ): PixelBox? {
-        val w = xRight - xLeft
-        val xMid = (xLeft + xRight) / 2
-        val dyOut = (frame.height * 0.006).roundToInt().coerceAtLeast(10)
+        x: Int,
+        yStart: Int,
+        yEnd: Int,
+        wallColor: RgbColor
+    ): Boolean {
+        val yMid = (yStart + yEnd) / 2
+        val leftMarginBg = ColorScience.sampleMedianRgb(
+            frame = frame,
+            xStart = 2,
+            yStart = (yMid - 20).coerceAtLeast(0),
+            xEnd = 8.coerceAtMost(frame.width - 1),
+            yEnd = (yMid + 20).coerceAtMost(frame.height - 1),
+            step = 4
+        )
+        val rightMarginBg = ColorScience.sampleMedianRgb(
+            frame = frame,
+            xStart = (frame.width - 9).coerceAtLeast(0),
+            yStart = (yMid - 20).coerceAtLeast(0),
+            xEnd = (frame.width - 3).coerceAtLeast(0),
+            yEnd = (yMid + 20).coerceAtMost(frame.height - 1),
+            step = 4
+        )
+        val dLeft = abs(wallColor.r - leftMarginBg.r) + abs(wallColor.g - leftMarginBg.g) + abs(wallColor.b - leftMarginBg.b)
+        val dRight = abs(wallColor.r - rightMarginBg.r) + abs(wallColor.g - rightMarginBg.g) + abs(wallColor.b - rightMarginBg.b)
+        // ভেতরের ব্যাকগ্রাউন্ড গ্যাপের রং মার্জিন ব্যাকগ্রাউন্ডের সমান (পার্থক্য ~০..১৫), কিন্তু কাঁচের বর্ডার >= ৩০ আলাদা
+        return minOf(dLeft, dRight) >= 26
+    }
 
-        // দুই টিউবের মাঝখানের ফাঁকা জায়গা বাদ দিতে: ওপরের রিম অথবা নিচের তলার মাঝখানে কাঁচের বর্ডার থাকতে হবে
-        // নিচের তলা খোঁজা: wallBottom থেকে নিচে ~45px পর্যন্ত xMid বরাবর যেখানে নিচের ব্যাকগ্রাউন্ডের সাথে পার্থক্য আছে
+    private fun isUniformWallStroke(
+        frame: PixelFrame,
+        x: Int,
+        yFrom: Int,
+        yTo: Int,
+        wallColor: RgbColor
+    ): Boolean {
+        var matches = 0
+        var total = 0
+        var y = yFrom
+        while (y <= yTo) {
+            total++
+            if (colorL1(frame, x, y, wallColor) <= 28) {
+                matches++
+            }
+            y += 6
+        }
+        return total > 0 && matches >= total * 0.68
+    }
+
+    private fun verifyAndRefineTubePair(
+        frame: PixelFrame,
+        xLeftOuter: Int,
+        xRightOuter: Int,
+        wallTop: Int,
+        wallBottom: Int,
+        wallColor: RgbColor
+    ): PixelBox? {
+        val tubeW = xRightOuter - xLeftOuter
+        val xMid = (xLeftOuter + xRightOuter) / 2
+        val xQuarterL = xLeftOuter + tubeW / 4
+        val xQuarterR = xRightOuter - tubeW / 4
+
+        // নিচের গোলাকার কাঁচের তলা খোঁজা: যেখানে xMid, xQuarterL ও xQuarterR-এ কাঁচের বর্ডার রং (wallColor) আছে
+        // দুই টিউবের মাঝখানের ফাঁকা জায়গায় (gap) কোনো কাঁচের তলা নেই, তাই gap জোড়া এখানেই ১০০% বাদ পড়ে যাবে!
+        val bottomSearchStart = (wallBottom - 8).coerceAtLeast(wallTop + tubeW)
+        val bottomSearchEnd = (wallBottom + (tubeW * 0.35).roundToInt()).coerceAtMost(frame.height - 4)
+
         var foundBottom = -1
-        val searchBottomStart = (wallBottom - 10).coerceAtLeast(wallTop + w)
-        val searchBottomEnd = (wallBottom + (w * 0.45).roundToInt()).coerceAtMost(frame.height - dyOut - 2)
-        for (y in searchBottomEnd downTo searchBottomStart) {
-            val contrastBelow = rgbL1(frame, xMid, y, xMid, y + dyOut)
-            if (contrastBelow >= 26) {
-                foundBottom = y
-                break
+        for (y in bottomSearchEnd downTo bottomSearchStart) {
+            val midDiff = colorL1(frame, xMid, y, wallColor)
+            if (midDiff <= 38) {
+                // তলার বাঁকানো অংশে আশেপাশেও কাঁচের বর্ডার আছে কিনা দেখা
+                val sideNearBottom = (y - (tubeW * 0.04).roundToInt()).coerceAtLeast(wallTop)
+                val lOk = minHorizontalColorDiff(frame, xQuarterL, sideNearBottom, y, wallColor) <= 42
+                val rOk = minHorizontalColorDiff(frame, xQuarterR, sideNearBottom, y, wallColor) <= 42
+                if (lOk && rOk) {
+                    foundBottom = y
+                    break
+                }
             }
         }
         if (foundBottom < 0) return null
 
-        // ওপরের রিম বা দেয়ালের শুরু খোঁজা
+        // ওপরের রিম বা দেয়ালের শুরু খোঁজা (wallColor-এর সাথে মিল রেখে)
+        val topSearchStart = (wallTop - (tubeW * 0.18).roundToInt()).coerceAtLeast(2)
+        val topSearchEnd = (wallTop + 16).coerceAtMost(foundBottom - tubeW)
         var foundTop = wallTop
-        val searchTopStart = (wallTop - (w * 0.20).roundToInt()).coerceAtLeast(dyOut + 2)
-        val searchTopEnd = (wallTop + 20).coerceAtMost(foundBottom - w)
-        for (y in searchTopStart..searchTopEnd) {
-            val rimContrast = rgbL1(frame, xLeft, y, xLeft, y - dyOut)
-            if (rimContrast >= 26) {
+        for (y in topSearchStart..topSearchEnd) {
+            val leftWallMatch = colorL1(frame, xLeftOuter + 3, y, wallColor) <= 42
+            val rightWallMatch = colorL1(frame, xRightOuter - 3, y, wallColor) <= 42
+            if (leftWallMatch && rightWallMatch) {
                 foundTop = y
                 break
             }
         }
 
-        // মাঝখানে রিম আছে কিনা বা সত্যিই বাম-ডান দেয়াল টিউব ঘিরে রেখেছে কিনা যাচাই:
-        // দুই টিউবের মাঝের ফাঁকে xMid-এর ঠিক নিচে (foundBottom) কোনো কাঁচের তলা থাকে না, তাই foundBottom ইতোমধ্যে তা বাদ দেয়!
-        // অতিরিক্ত নিশ্চিতকরণ: রিম অথবা তলায় xMid এবং দেয়ালের বর্ডার রঙের মিল বা রিম কনট্রাস্ট যাচাই
-        val hasTopRimAtMid = rgbL1(frame, xMid, foundTop + 2, xMid, (foundTop - dyOut).coerceAtLeast(0)) >= 24
-        val bottomCapConsistent = rgbL1(frame, xMid - w / 6, foundBottom - 2, xMid + w / 6, foundBottom - 2) <= 30
-        if (!hasTopRimAtMid && !bottomCapConsistent) return null
+        val aspect = (foundBottom - foundTop).toDouble() / tubeW.toDouble()
+        if (aspect !in 2.2..4.2) return null
 
         return PixelBox(
-            x1 = xLeft,
+            x1 = xLeftOuter,
             y1 = foundTop,
-            x2 = xRight,
+            x2 = xRightOuter,
             y2 = foundBottom
         )
+    }
+
+    private fun minHorizontalColorDiff(
+        frame: PixelFrame,
+        x: Int,
+        yFrom: Int,
+        yTo: Int,
+        target: RgbColor
+    ): Int {
+        var best = Int.MAX_VALUE
+        for (y in minOf(yFrom, yTo)..max(yFrom, yTo)) {
+            val d = colorL1(frame, x, y, target)
+            if (d < best) best = d
+        }
+        return best
+    }
+
+    private fun colorL1(frame: PixelFrame, x: Int, y: Int, c: RgbColor): Int {
+        val p = frame.getArgb(x, y)
+        val r = (p ushr 16) and 0xFF
+        val g = (p ushr 8) and 0xFF
+        val b = p and 0xFF
+        return abs(r - c.r) + abs(g - c.g) + abs(b - c.b)
     }
 
     private fun <S> clusterByXAndY(
@@ -414,6 +726,7 @@ class WaterSortVision(
         xOf: (S) -> Int,
         y1Of: (S) -> Int,
         y2Of: (S) -> Int,
+        canMerge: (S, S) -> Boolean = { _, _ -> true },
         pickRepresentative: (List<S>) -> S
     ): List<S> {
         if (items.isEmpty()) return emptyList()
@@ -423,9 +736,9 @@ class WaterSortVision(
         for (item in sorted) {
             val match = groups.firstOrNull { grp ->
                 val last = grp.last()
-                val xClose = abs(xOf(item) - xOf(last)) <= 10
+                val xClose = abs(xOf(item) - xOf(last)) <= 8
                 val yOverlap = minOf(y2Of(item), y2Of(last)) - max(y1Of(item), y1Of(last))
-                xClose && yOverlap > 120
+                xClose && yOverlap > 120 && canMerge(item, last)
             }
             if (match != null) {
                 match.add(item)

@@ -14,6 +14,7 @@ dependencies {
 }
 
 tasks.test {
+    jvmArgs("-Djava.awt.headless=true", "-Dfile.encoding=UTF-8")
     testLogging {
         showStandardStreams = true
         events("passed", "skipped", "failed")

@@ -23,7 +23,6 @@ android {
 
 dependencies {
     api(project(":core"))
-    implementation("androidx.core:core-ktx:1.13.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     testImplementation(kotlin("test"))
 }

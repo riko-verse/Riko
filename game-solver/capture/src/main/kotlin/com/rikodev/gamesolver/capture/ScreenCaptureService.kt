@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
+import android.graphics.drawable.Icon
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.ImageReader
@@ -19,7 +20,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
-import androidx.core.app.NotificationCompat
 import com.rikodev.gamesolver.core.PixelFrame
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -101,16 +101,18 @@ class ScreenCaptureService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
+        val stopAction = Notification.Action.Builder(
+            Icon.createWithResource(this, android.R.drawable.ic_media_pause),
+            "জরুরি স্টপ",
+            stopPendingIntent
+        ).build()
+
+        val notification: Notification = Notification.Builder(this, CHANNEL_ID)
             .setContentTitle("গেম সলভার কোচ মোড চালু")
             .setContentText("স্ক্রিন দেখে পরের চালের হিন্ট তৈরি হচ্ছে")
             .setSmallIcon(android.R.drawable.ic_menu_compass)
             .setOngoing(true)
-            .addAction(
-                android.R.drawable.ic_media_pause,
-                "জরুরি স্টপ",
-                stopPendingIntent
-            )
+            .addAction(stopAction)
             .build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

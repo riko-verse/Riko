@@ -27,7 +27,9 @@ class NotifyService : Service() {
             .setOngoing(true).setPriority(NotificationCompat.PRIORITY_LOW).build())
         thread(isDaemon = true) {
             while (running) {
-                try { poll(nm) } catch (e: Exception) { }
+                try { poll(nm) } catch (e: Exception) {
+                    Bridge.prefs(this).edit().putBoolean("last_fetch_ok", false).apply()
+                }
                 try { Thread.sleep(10_000) } catch (e: InterruptedException) { }
             }
         }
@@ -37,7 +39,9 @@ class NotifyService : Service() {
     private fun poll(nm: NotificationManager) {
         Bridge.prefs(this).edit().putLong("last_poll", System.currentTimeMillis()).apply()
         val seen = Bridge.seenIds(this)
-        val fresh = Bridge.fetch(this).filter { it.id !in seen }
+        val fetched = Bridge.fetch(this)
+        Bridge.prefs(this).edit().putBoolean("last_fetch_ok", true).apply()
+        val fresh = fetched.filter { it.id !in seen }
         if (fresh.isEmpty()) return
         val open = PendingIntent.getActivity(this, 0,
             Intent(this, MainActivity::class.java),

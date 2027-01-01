@@ -21,7 +21,7 @@ class NotifyService : Service() {
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Riko Notify",
             NotificationManager.IMPORTANCE_HIGH))
         startForeground(1, NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_stat_notify)
             .setContentTitle("Riko Notify চলতেছে")
             .setContentText("Muse-এর খবরের জন্য শুনতেছি")
             .setOngoing(true).setPriority(NotificationCompat.PRIORITY_LOW).build())
@@ -35,6 +35,7 @@ class NotifyService : Service() {
     }
 
     private fun poll(nm: NotificationManager) {
+        Bridge.prefs(this).edit().putLong("last_poll", System.currentTimeMillis()).apply()
         val seen = Bridge.seenIds(this)
         val fresh = Bridge.fetch(this).filter { it.id !in seen }
         if (fresh.isEmpty()) return
@@ -44,7 +45,7 @@ class NotifyService : Service() {
         fresh.forEach { n ->
             seen += n.id; Bridge.addHistory(this, n)
             val notif: Notification = NotificationCompat.Builder(this, CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setSmallIcon(R.drawable.ic_stat_notify)
                 .setContentTitle(n.title).setContentText(n.body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(n.body))
                 .setContentIntent(open).setAutoCancel(true)

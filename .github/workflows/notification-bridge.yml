@@ -1,0 +1,30 @@
+name: Notification Bridge APK
+
+on:
+  push:
+    branches: [Riko-agent]
+    paths:
+      - "notification-bridge/**"
+      - ".github/workflows/notification-bridge.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: notification-bridge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Assemble debug APK
+        run: ./gradlew :app:assembleDebug --stacktrace
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: riko-notify-debug-apk
+          path: notification-bridge/app/build/outputs/apk/debug/*.apk
+          retention-days: 7

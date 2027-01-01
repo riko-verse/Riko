@@ -1,0 +1,33 @@
+name: Game Solver build and test
+
+on:
+  push:
+    branches: [Riko-agent]
+    paths:
+      - "game-solver/**"
+      - ".github/workflows/game-solver.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: game-solver
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Unit tests
+        run: ./gradlew test --stacktrace
+      - name: Assemble debug APK
+        run: ./gradlew :app:assembleDebug --stacktrace
+      - name: Upload APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-solver-debug-apk
+          path: game-solver/app/build/outputs/apk/debug/*.apk
+          retention-days: 7

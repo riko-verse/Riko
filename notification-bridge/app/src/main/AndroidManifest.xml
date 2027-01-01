@@ -13,6 +13,11 @@
             </intent-filter>
         </activity>
         <service android:name=".NotifyService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <service android:name=".FcmService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
         </receiver>

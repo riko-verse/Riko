@@ -20,6 +20,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.google.firebase.messaging.FirebaseMessaging
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -107,6 +108,10 @@ class MainActivity : Activity() {
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
+        // FCM topic subscribe — key থাকুক বা না থাকুক, instant push-এর জন্য
+        try {
+            FirebaseMessaging.getInstance().subscribeToTopic(FcmService.TOPIC)
+        } catch (e: Exception) { /* Firebase না থাকলেও app মরবে না */ }
         val prefs = Bridge.prefs(this)
         val hasKey = !prefs.getString("key", "").isNullOrBlank()
         if (hasKey) NotifyService.start(this)
@@ -226,7 +231,7 @@ class MainActivity : Activity() {
                 .apply { leftMargin = dp(3); rightMargin = dp(3) }
         }
         val stats = row()
-        stats.addView(stat(R.drawable.ic_tower, "Poll Interval", "10s", ink))
+        stats.addView(stat(R.drawable.ic_tower, "FCM Push", "Instant", ink))
         stats.addView(divider())
         stats.addView(stat(R.drawable.ic_wifi, "Connection",
             if (lastOk) "Connected" else "Waiting",

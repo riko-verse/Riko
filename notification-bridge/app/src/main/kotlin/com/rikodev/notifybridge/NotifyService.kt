@@ -28,7 +28,7 @@ class NotifyService : Service() {
         thread(isDaemon = true) {
             while (running) {
                 try { poll(nm) } catch (e: Exception) { }
-                try { Thread.sleep(60_000) } catch (e: InterruptedException) { }
+                try { Thread.sleep(10_000) } catch (e: InterruptedException) { }
             }
         }
         return START_STICKY

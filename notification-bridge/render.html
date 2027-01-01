@@ -1,0 +1,73 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Noto Sans Bengali',Roboto,sans-serif}
+body{width:412px;background:#F2F7FE;position:relative;overflow:hidden}
+.blob1{position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,#93C5FD,#EFF6FF 70%);top:-240px;right:-200px}
+.blob2{position:absolute;width:480px;height:480px;border-radius:50%;background:radial-gradient(circle,#6EE7B7,#EFF6FF 70%);bottom:-220px;left:-190px}
+.root{position:relative;padding:14px 16px 14px;background:linear-gradient(#EFF6FF,#F8FAFC,#ECFDF5);min-height:915px}
+.row{display:flex;align-items:center}
+.header{padding:2px 2px 14px}
+.logo{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#2563EB,#1D4ED8);color:#fff;font-size:32px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-right:14px;box-shadow:0 4px 10px rgba(37,99,235,.35)}
+h1{font-size:23px;color:#0F1E3D;letter-spacing:.01em;line-height:1.2}
+.sub{font-size:14px;color:#475569;margin-top:2px;line-height:1.2}
+.gear{width:46px;height:46px;border-radius:50%;background:#fff;border:1px solid #E2E8F0;display:flex;align-items:center;justify-content:center;font-size:24px;color:#334155;box-shadow:0 2px 6px rgba(15,30,61,.08)}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 3px 10px rgba(15,30,61,.07);position:relative}
+.accent{position:absolute;left:0;top:50%;transform:translateY(-50%);width:5px;height:calc(100% - 28px);border-radius:999px;background:#16A34A}
+.dot{width:14px;height:14px;border-radius:50%;background:#16A34A;margin-right:10px}
+.title{font-size:17px;font-weight:700;color:#0F1E3D;flex:1;line-height:1.2}
+.badge{font-size:11px;font-weight:700;padding:5px 12px;border-radius:999px;line-height:1.2}
+.green{color:#16A34A;background:#DCFCE7}.orange{color:#EA580C;background:#FFEDD5}
+.check{padding:5px 0 10px 24px;font-size:13.5px;color:#475569}
+.hr{height:1px;background:#E2E8F0;margin-bottom:10px}
+.stats{display:flex;align-items:center}
+.stat{display:flex;align-items:center;flex:1}
+.stat .ic{font-size:22px;margin-right:6px;color:#2563EB}
+.stat small{font-size:10.5px;white-space:nowrap;color:#64748B;display:block;line-height:1.2}
+.stat b{font-size:13.5px;white-space:nowrap;color:#0F1E3D;display:block;margin-top:2px;line-height:1.2}
+.div{width:1px;height:34px;background:#E2E8F0;margin:0 5px}
+.iconbox{width:52px;height:52px;border-radius:14px;background:#DBEAFE;display:flex;align-items:center;justify-content:center;font-size:28px;color:#2563EB;margin-right:14px;flex:none}
+.keyinput{margin-top:10px;background:#F1F5F9;border:1px solid #E2E8F0;border-radius:12px;min-height:48px;padding:10px 52px 10px 16px;font-size:15px;color:#0F1E3D;position:relative;display:flex;align-items:center}
+.eye{position:absolute;right:14px;font-size:20px;color:#64748B}
+.shield{padding:9px 0 12px 2px;font-size:10.5px;color:#475569;display:flex;gap:8px;line-height:1.35}
+.btn{background:linear-gradient(90deg,#2563EB,#1D4ED8);color:#fff;font-size:16px;font-weight:700;min-height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 3px 8px rgba(37,99,235,.3)}
+.hhead{padding:2px 2px 10px}
+.pill{font-size:13px;font-weight:700;color:#2563EB;background:#fff;border:1px solid #BFDBFE;border-radius:999px;padding:9px 16px}
+.hist{padding:14px}
+.chev{font-size:26px;color:#64748B}
+.meta{font-size:12.5px;color:#64748B;margin-top:3px}
+.body{font-size:12.5px;color:#475569;margin-top:5px;line-height:1.35}
+.bottom{display:flex;align-items:center;font-size:13px;color:#475569}
+.footer{display:flex;align-items:center;justify-content:center;padding:8px 10px 4px;font-size:12px;color:#64748B}
+.footer .ln{width:44px;height:1px;background:#CBD5E1}
+</style></head><body>
+<div class="blob1"></div><div class="blob2"></div>
+<div class="root">
+ <div class="row header"><div class="logo">R</div><div style="flex:1"><h1>RIKO NOTIFY</h1><div class="sub">রিকো মানেই আলাদা</div></div><div class="gear">⚙</div></div>
+ <div class="card"><div class="accent"></div>
+  <div class="row"><div class="dot"></div><div class="title">Riko Notify চলছে</div><div class="badge green">RUNNING</div></div>
+  <div class="check">◷&nbsp; সর্বশেষ check: আজ, 3:48:52 PM</div><div class="hr"></div>
+  <div class="stats">
+   <div class="stat"><div class="ic">📡</div><div><small>Poll Interval</small><b>10s</b></div></div><div class="div"></div>
+   <div class="stat"><div class="ic">📶</div><div><small>Connection</small><b style="color:#16A34A">Connected</b></div></div><div class="div"></div>
+   <div class="stat"><div class="ic" style="color:#16A34A">✔</div><div><small>Last Fetch</small><b>Successful</b></div></div>
+  </div></div>
+ <div class="card">
+  <div class="row"><div class="iconbox">🔑</div><div class="title">Encryption Key</div><div class="badge green">✓ SAVED</div></div>
+  <div class="keyinput">••••••••••••••<span class="eye">🙈</span></div>
+  <div class="shield"><span>🛡</span><span>এই key ব্যবহার করে GitHub থেকে পাওয়া encrypted message decrypt করা হবে।</span></div>
+  <div class="btn">↻ Key update কইরা চালু রাখ</div>
+ </div>
+ <div class="row hhead"><div class="iconbox" style="width:46px;height:46px;font-size:24px;margin-right:12px">🔔</div>
+  <div style="flex:1"><div style="font-size:18px;font-weight:700;color:#0F1E3D">নোটিফিকেশন ইতিহাস</div><div style="font-size:13px;color:#64748B;margin-top:2px">সাম্প্রতিক পাওয়া খবর</div></div>
+  <div class="pill">সব দেখুন →</div></div>
+ <div class="card hist"><div class="row"><div class="iconbox" style="width:48px;height:48px">🔔</div>
+  <div style="flex:1"><div style="font-size:15px;font-weight:700;color:#0F1E3D">Muse থেকে নতুন বার্তা</div><div class="meta">আজ, 3:45 PM</div><div class="body">আপনার জন্য একটি গুরুত্বপূর্ণ আপডেট এসে...</div></div>
+  <div class="badge orange" style="margin-right:6px">জরুরি</div><div class="chev">›</div></div>
+  <div class="hr" style="margin:10px 0 9px"></div>
+  <div class="bottom"><span style="color:#F59E0B;margin-right:6px">★</span><span style="flex:1">Priority 2</span><span style="color:#16A34A;margin-right:6px">✔</span><b style="color:#16A34A">Delivered</b></div></div>
+ <div class="card hist"><div class="row"><div class="iconbox" style="width:48px;height:48px">🔔</div>
+  <div style="flex:1"><div style="font-size:15px;font-weight:700;color:#0F1E3D">RIKO Update</div><div class="meta">আজ, 1:20 PM</div><div class="body">RIKO Music-এ নতুন ফিচার যোগ করা হয়েছে।</div></div>
+  <div class="chev">›</div></div>
+  <div class="hr" style="margin:10px 0 9px"></div>
+  <div class="bottom"><span style="color:#F59E0B;margin-right:6px">★</span><span style="flex:1">Priority 1</span><span style="color:#16A34A;margin-right:6px">✔</span><b style="color:#16A34A">Delivered</b></div></div>
+ <div class="footer"><div class="ln"></div><div>&nbsp; RIKO NOTIFY &nbsp;•&nbsp; Powered by RIKO &nbsp;</div><div class="ln"></div></div>
+</div></body></html>

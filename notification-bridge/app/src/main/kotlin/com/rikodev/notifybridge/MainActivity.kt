@@ -74,7 +74,7 @@ class MainActivity : Activity() {
         })
     }
 
-    private fun card(pad: Int = 18) = LinearLayout(this).apply {
+    private fun card(pad: Int = 16) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = round(Color.WHITE, 20, line)
         setPadding(dp(pad), dp(pad), dp(pad), dp(pad))
@@ -82,7 +82,7 @@ class MainActivity : Activity() {
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = dp(16) }
+        ).apply { bottomMargin = dp(12) }
     }
 
     private fun badge(text: String, fg: Int, bg: Int) = label(text, 11f, fg, bold = true).apply {
@@ -114,7 +114,7 @@ class MainActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(22), dp(18), dp(20))
+            setPadding(dp(16), dp(14), dp(16), dp(14))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(Color.parseColor("#EFF6FF"), Color.parseColor("#F8FAFC"),
@@ -123,15 +123,15 @@ class MainActivity : Activity() {
         }
 
         // ---------- Header ----------
-        val header = row().apply { setPadding(dp(2), dp(4), dp(2), dp(20)) }
+        val header = row().apply { setPadding(dp(2), dp(2), dp(2), dp(14)) }
         header.addView(FrameLayout(this).apply {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR, intArrayOf(blue, blueDark)
             ).apply { cornerRadius = dp(16).toFloat() }
-            layoutParams = LinearLayout.LayoutParams(dp(62), dp(62))
+            layoutParams = LinearLayout.LayoutParams(dp(56), dp(56))
                 .apply { rightMargin = dp(14) }
             elevation = dp(4).toFloat()
-            addView(label("R", 36f, Color.WHITE, bold = true).apply {
+            addView(label("R", 32f, Color.WHITE, bold = true).apply {
                 gravity = Gravity.CENTER
                 layoutParams = FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
@@ -140,8 +140,8 @@ class MainActivity : Activity() {
         })
         header.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; layoutParams = weight1()
-            addView(label("RIKO NOTIFY", 25f, ink, bold = true).apply { letterSpacing = 0.01f })
-            addView(label("রিকো মানেই আলাদা", 15f, sub).apply { setPadding(0, dp(2), 0, 0) })
+            addView(label("RIKO NOTIFY", 23f, ink, bold = true).apply { letterSpacing = 0.01f })
+            addView(label("রিকো মানেই আলাদা", 14f, sub).apply { setPadding(0, dp(2), 0, 0) })
         })
         header.addView(FrameLayout(this).apply {
             background = round(Color.WHITE, 999, line)
@@ -166,7 +166,7 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(16) }
+            ).apply { bottomMargin = dp(12) }
         }
         val statusCard = card().apply {
             (layoutParams as LinearLayout.LayoutParams).bottomMargin = 0
@@ -190,7 +190,7 @@ class MainActivity : Activity() {
         statusCard.addView(sTop)
 
         val timeFmt = SimpleDateFormat("h:mm:ss a", Locale.US)
-        val checkRow = row().apply { setPadding(dp(24), dp(7), 0, dp(14)) }
+        val checkRow = row().apply { setPadding(dp(24), dp(5), 0, dp(10)) }
         checkRow.addView(icon(R.drawable.ic_clock, 17).apply {
             (layoutParams as LinearLayout.LayoutParams).rightMargin = dp(7)
         })
@@ -202,18 +202,18 @@ class MainActivity : Activity() {
             setBackgroundColor(line)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(1))
-                .apply { bottomMargin = dp(14) }
+                .apply { bottomMargin = dp(10) }
         })
 
         fun stat(res: Int, title: String, value: String, valueColor: Int): LinearLayout {
             val col = row().apply { layoutParams = weight1() }
-            col.addView(icon(res, 26).apply {
-                (layoutParams as LinearLayout.LayoutParams).rightMargin = dp(8)
+            col.addView(icon(res, 22).apply {
+                (layoutParams as LinearLayout.LayoutParams).rightMargin = dp(6)
             })
             col.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(label(title, 11.5f, muted))
-                addView(label(value, 14f, valueColor, bold = true).apply {
+                addView(label(title, 10.5f, muted))
+                addView(label(value, 13.5f, valueColor, bold = true).apply {
                     setPadding(0, dp(2), 0, 0)
                 })
             })
@@ -221,8 +221,8 @@ class MainActivity : Activity() {
         }
         fun divider() = View(this).apply {
             setBackgroundColor(line)
-            layoutParams = LinearLayout.LayoutParams(dp(1), dp(38))
-                .apply { leftMargin = dp(8); rightMargin = dp(8) }
+            layoutParams = LinearLayout.LayoutParams(dp(1), dp(34))
+                .apply { leftMargin = dp(5); rightMargin = dp(5) }
         }
         val stats = row()
         stats.addView(stat(R.drawable.ic_tower, "Poll Interval", "10s", ink))
@@ -239,7 +239,7 @@ class MainActivity : Activity() {
         // green left accent like reference
         statusOuter.addView(View(this).apply {
             background = round(green, 999)
-            layoutParams = FrameLayout.LayoutParams(dp(5), dp(86), Gravity.CENTER_VERTICAL)
+            layoutParams = FrameLayout.LayoutParams(dp(5), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER_VERTICAL).apply { topMargin = dp(14); bottomMargin = dp(14) }
         })
         root.addView(statusOuter)
 
@@ -260,15 +260,15 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(14) }
+            ).apply { topMargin = dp(10) }
         }
         val keyInput = EditText(this).apply {
             hint = "Key এখানে বসাও"
             setTextColor(ink); setHintTextColor(muted); textSize = 15f
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             background = round(Color.parseColor("#F1F5F9"), 12, line)
-            setPadding(dp(16), dp(14), dp(52), dp(14))
-            minHeight = dp(54)
+            setPadding(dp(16), dp(10), dp(52), dp(10))
+            minHeight = dp(48)
             setText(prefs.getString("key", ""))
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -291,13 +291,13 @@ class MainActivity : Activity() {
         })
         keyCard.addView(keyRow)
 
-        val shieldRow = row().apply { setPadding(dp(2), dp(12), 0, dp(16)) }
+        val shieldRow = row().apply { setPadding(dp(2), dp(9), 0, dp(12)) }
         shieldRow.addView(icon(R.drawable.ic_shield, 18).apply {
             (layoutParams as LinearLayout.LayoutParams).rightMargin = dp(8)
         })
         shieldRow.addView(label(
             "এই key ব্যবহার করে GitHub থেকে পাওয়া encrypted message decrypt করা হবে।",
-            12.5f, sub).apply { layoutParams = weight1() })
+            10.5f, sub).apply { layoutParams = weight1() })
         keyCard.addView(shieldRow)
 
         keyCard.addView(Button(this).apply {
@@ -306,7 +306,7 @@ class MainActivity : Activity() {
             compoundDrawablePadding = dp(10)
             textSize = 16f; setTextColor(Color.WHITE)
             setTypeface(typeface, Typeface.BOLD)
-            isAllCaps = false; minHeight = dp(56); stateListAnimator = null
+            isAllCaps = false; minHeight = dp(50); stateListAnimator = null
             background = GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(blue, blueDark)
             ).apply { cornerRadius = dp(14).toFloat() }
@@ -327,7 +327,7 @@ class MainActivity : Activity() {
         root.addView(keyCard)
 
         // ---------- History header ----------
-        val hHead = row().apply { setPadding(dp(2), dp(6), dp(2), dp(14)) }
+        val hHead = row().apply { setPadding(dp(2), dp(2), dp(2), dp(10)) }
         hHead.addView(iconBox(R.drawable.ic_bell, 46, 24).apply {
             (layoutParams as LinearLayout.LayoutParams).rightMargin = dp(12)
         })
@@ -366,18 +366,18 @@ class MainActivity : Activity() {
             val histFmt = SimpleDateFormat("h:mm a", Locale.US)
             val shownList = if (showAll) history else history.take(2)
             shownList.forEach { n ->
-                val c = card(16)
+                val c = card(14)
                 val top = row()
-                top.addView(iconBox(R.drawable.ic_bell, 54, 28).apply {
+                top.addView(iconBox(R.drawable.ic_bell, 48, 26).apply {
                     (layoutParams as LinearLayout.LayoutParams).rightMargin = dp(14)
                 })
                 top.addView(LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL; layoutParams = weight1()
-                    addView(label(n.title, 16f, ink, bold = true))
+                    addView(label(n.title, 15f, ink, bold = true))
                     if (n.time > 0) addView(label("আজ, ${histFmt.format(Date(n.time))}",
                         12.5f, muted).apply { setPadding(0, dp(3), 0, 0) })
-                    if (n.body.isNotBlank()) addView(label(n.body, 13.5f, sub).apply {
-                        setPadding(0, dp(5), 0, 0); maxLines = 2
+                    if (n.body.isNotBlank()) addView(label(n.body, 12.5f, sub).apply {
+                        setPadding(0, dp(5), 0, 0); maxLines = 1
                         ellipsize = android.text.TextUtils.TruncateAt.END
                     })
                 })
@@ -390,7 +390,7 @@ class MainActivity : Activity() {
                     setBackgroundColor(line)
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, dp(1))
-                        .apply { topMargin = dp(14); bottomMargin = dp(12) }
+                        .apply { topMargin = dp(10); bottomMargin = dp(9) }
                 })
                 val bottom = row()
                 bottom.addView(icon(R.drawable.ic_star, 18).apply {
@@ -429,7 +429,7 @@ class MainActivity : Activity() {
         frame.addView(View(this).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                colors = intArrayOf(Color.parseColor("#BFDBFE"), Color.parseColor("#EFF6FF"))
+                colors = intArrayOf(Color.parseColor("#93C5FD"), Color.parseColor("#EFF6FF"))
                 gradientType = GradientDrawable.RADIAL_GRADIENT
                 gradientRadius = dp(260).toFloat()
             }
@@ -439,7 +439,7 @@ class MainActivity : Activity() {
         frame.addView(View(this).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                colors = intArrayOf(Color.parseColor("#A7F3D0"), Color.parseColor("#EFF6FF"))
+                colors = intArrayOf(Color.parseColor("#6EE7B7"), Color.parseColor("#EFF6FF"))
                 gradientType = GradientDrawable.RADIAL_GRADIENT
                 gradientRadius = dp(240).toFloat()
             }

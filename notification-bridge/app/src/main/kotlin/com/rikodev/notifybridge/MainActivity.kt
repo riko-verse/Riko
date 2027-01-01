@@ -207,13 +207,14 @@ class MainActivity : Activity() {
 
         fun stat(res: Int, title: String, value: String, valueColor: Int): LinearLayout {
             val col = row().apply { layoutParams = weight1() }
-            col.addView(icon(res, 22).apply {
-                (layoutParams as LinearLayout.LayoutParams).rightMargin = dp(6)
+            col.addView(icon(res, 20).apply {
+                (layoutParams as LinearLayout.LayoutParams).rightMargin = dp(5)
             })
             col.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(label(title, 10.5f, muted))
-                addView(label(value, 13.5f, valueColor, bold = true).apply {
+                addView(label(title, 10f, muted).apply { maxLines = 1 })
+                addView(label(value, 12f, valueColor, bold = true).apply {
+                    maxLines = 1
                     setPadding(0, dp(2), 0, 0)
                 })
             })
@@ -222,7 +223,7 @@ class MainActivity : Activity() {
         fun divider() = View(this).apply {
             setBackgroundColor(line)
             layoutParams = LinearLayout.LayoutParams(dp(1), dp(34))
-                .apply { leftMargin = dp(5); rightMargin = dp(5) }
+                .apply { leftMargin = dp(3); rightMargin = dp(3) }
         }
         val stats = row()
         stats.addView(stat(R.drawable.ic_tower, "Poll Interval", "10s", ink))
@@ -333,7 +334,7 @@ class MainActivity : Activity() {
         })
         hHead.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; layoutParams = weight1()
-            addView(label("নোটিফিকেশন ইতিহাস", 18f, ink, bold = true))
+            addView(label("নোটিফিকেশন ইতিহাস", 16f, ink, bold = true).apply { maxLines = 1 })
             addView(label("সাম্প্রতিক পাওয়া খবর", 13f, muted).apply {
                 setPadding(0, dp(2), 0, 0)
             })

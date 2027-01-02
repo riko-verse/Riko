@@ -91,9 +91,9 @@ class CoachOverlayView(context: Context) : View(context) {
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        // স্কোর বার ও বোর্ডের মাঝখানের নিরাপদ ফাঁকা জায়গায় ছোট স্ট্যাটাস পিল (y ≈ 13.5%..17.5%)
+        // গেম বোর্ডের (y: 14%..83%) সম্পূর্ণ বাইরে ওপরের নিরাপদ অংশে স্ট্যাটাস পিল (y ≈ 8.5%..13%)
         latencyText?.let {
-            canvas.drawText(it, w * 0.04f, h * 0.145f, metricsTextPaint)
+            canvas.drawText(it, w * 0.04f, h * 0.088f, metricsTextPaint)
         }
 
         when (val current = feedback) {
@@ -215,9 +215,9 @@ class CoachOverlayView(context: Context) : View(context) {
         text: String,
         isWarning: Boolean
     ) {
-        val top = h * 0.148f
-        val bottom = h * 0.184f
-        rectBuffer.set(w * 0.05f, top, w * 0.95f, bottom)
+        val top = h * 0.095f
+        val bottom = h * 0.132f
+        rectBuffer.set(w * 0.04f, top, w * 0.96f, bottom)
         canvas.drawRoundRect(
             rectBuffer,
             22f,

@@ -39,8 +39,15 @@ data class LabColor(
 
 /**
  * রঙের ছায়া বা আলোর তারতম্য সহনশীল পারসেপচুয়াল কালার ইউটিলিটি (sRGB -> HSV, CIE L*a*b*, CIEDE2000)।
+ * Redmi A2+ দুর্বল ফোনের কথা মাথায় রেখে sampleMedianRgb-এ হিস্টোগ্রাম ব্যবহার করা হয়েছে (কোনো বক্সিং বা সর্ট অ্যালোকেশন নেই)।
  */
 object ColorScience {
+
+    // sRGB [0..255] -> লিনিয়ার লুকআপ টেবিল (প্রতি পিক্সেলে Math.pow এড়িয়ে গতি বাড়ায়)
+    private val SRGB_TO_LINEAR_LUT = DoubleArray(256) { i ->
+        val c = i / 255.0
+        if (c <= 0.04045) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+    }
 
     fun rgbToHsv(r: Int, g: Int, b: Int): HsvColor {
         val rf = r / 255.0
@@ -62,11 +69,10 @@ object ColorScience {
     }
 
     fun rgbToLab(r: Int, g: Int, b: Int): LabColor {
-        val rl = srgbToLinear(r / 255.0)
-        val gl = srgbToLinear(g / 255.0)
-        val bl = srgbToLinear(b / 255.0)
+        val rl = SRGB_TO_LINEAR_LUT[r.coerceIn(0, 255)]
+        val gl = SRGB_TO_LINEAR_LUT[g.coerceIn(0, 255)]
+        val bl = SRGB_TO_LINEAR_LUT[b.coerceIn(0, 255)]
 
-        // D65 reference white
         val x = (rl * 0.4124564 + gl * 0.3575761 + bl * 0.1804375) / 0.95047
         val y = (rl * 0.2126729 + gl * 0.7151522 + bl * 0.0721750) / 1.00000
         val z = (rl * 0.0193339 + gl * 0.1191920 + bl * 0.9503041) / 1.08883
@@ -87,16 +93,15 @@ object ColorScience {
         return if (diff > 180.0) 360.0 - diff else diff
     }
 
-    /**
-     * CIEDE2000 পারসেপচুয়াল দূরত্ব।
-     */
     fun deltaE2000(c1: LabColor, c2: LabColor): Double {
         val avgL = (c1.l + c2.l) / 2.0
         val c1ab = hypot(c1.a, c1.b)
         val c2ab = hypot(c2.a, c2.b)
         val avgCab = (c1ab + c2ab) / 2.0
 
-        val g = 0.5 * (1.0 - sqrt(avgCab.pow(7) / (avgCab.pow(7) + 25.0.pow(7))))
+        val cab7 = avgCab * avgCab * avgCab * avgCab * avgCab * avgCab * avgCab
+        val twentyFive7 = 6103515625.0
+        val g = 0.5 * (1.0 - sqrt(cab7 / (cab7 + twentyFive7)))
         val a1p = (1.0 + g) * c1.a
         val a2p = (1.0 + g) * c2.a
         val c1p = hypot(a1p, c1.b)
@@ -130,9 +135,12 @@ object ColorScience {
             0.32 * cos(Math.toRadians(3.0 * avgHp + 6.0)) -
             0.20 * cos(Math.toRadians(4.0 * avgHp - 63.0))
 
-        val dTheta = 30.0 * exp(-((avgHp - 275.0) / 25.0).pow(2))
-        val rc = 2.0 * sqrt(avgCp.pow(7) / (avgCp.pow(7) + 25.0.pow(7)))
-        val sl = 1.0 + (0.015 * (avgL - 50.0).pow(2)) / sqrt(20.0 + (avgL - 50.0).pow(2))
+        val hpShift = (avgHp - 275.0) / 25.0
+        val dTheta = 30.0 * exp(-(hpShift * hpShift))
+        val cp7 = avgCp * avgCp * avgCp * avgCp * avgCp * avgCp * avgCp
+        val rc = 2.0 * sqrt(cp7 / (cp7 + twentyFive7))
+        val lDiff50 = avgL - 50.0
+        val sl = 1.0 + (0.015 * lDiff50 * lDiff50) / sqrt(20.0 + lDiff50 * lDiff50)
         val sc = 1.0 + 0.045 * avgCp
         val sh = 1.0 + 0.015 * avgCp * t
         val rt = -sin(2.0 * dTheta * PI / 180.0) * rc
@@ -144,7 +152,7 @@ object ColorScience {
     }
 
     /**
-     * একটি আয়তাকার অঞ্চল থেকে গ্লসি হাইলাইট বা বর্ডার নয়েজ বাদ দিয়ে চ্যানেল-ভিত্তিক মিডিয়ান RGB নেয়।
+     * শূন্য বক্সিং হিস্টোগ্রাম মিডিয়ান RGB (O(N + 256), কোনো ArrayList<Int> তৈরি বা sort করে না)।
      */
     fun sampleMedianRgb(
         frame: PixelFrame,
@@ -158,39 +166,53 @@ object ColorScience {
         val xe = xEnd.coerceIn(xs, frame.width - 1)
         val ys = yStart.coerceIn(0, frame.height - 1)
         val ye = yEnd.coerceIn(ys, frame.height - 1)
+        val stride = step.coerceAtLeast(1)
 
-        val rs = ArrayList<Int>(128)
-        val gs = ArrayList<Int>(128)
-        val bs = ArrayList<Int>(128)
+        val histR = IntArray(256)
+        val histG = IntArray(256)
+        val histB = IntArray(256)
+        var count = 0
 
+        val pixels = frame.pixels
+        val fw = frame.width
         var y = ys
         while (y <= ye) {
+            val rowOffset = y * fw
             var x = xs
             while (x <= xe) {
-                val argb = frame.getArgb(x, y)
-                rs.add((argb ushr 16) and 0xFF)
-                gs.add((argb ushr 8) and 0xFF)
-                bs.add(argb and 0xFF)
-                x += step
+                val argb = pixels[rowOffset + x]
+                histR[(argb ushr 16) and 0xFF]++
+                histG[(argb ushr 8) and 0xFF]++
+                histB[argb and 0xFF]++
+                count++
+                x += stride
             }
-            y += step
+            y += stride
         }
 
-        if (rs.isEmpty()) return RgbColor(0, 0, 0)
-        rs.sort()
-        gs.sort()
-        bs.sort()
-        val mid = rs.size / 2
-        return RgbColor(rs[mid], gs[mid], bs[mid])
+        if (count == 0) return RgbColor(0, 0, 0)
+        val target = count / 2 + 1
+        return RgbColor(
+            r = medianFromHistogram(histR, target),
+            g = medianFromHistogram(histG, target),
+            b = medianFromHistogram(histB, target)
+        )
     }
 
-    private fun srgbToLinear(c: Double): Double =
-        if (c <= 0.04045) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+    private fun medianFromHistogram(hist: IntArray, targetRank: Int): Int {
+        var acc = 0
+        for (v in 0..255) {
+            acc += hist[v]
+            if (acc >= targetRank) return v
+        }
+        return 255
+    }
 
     private fun labF(t: Double): Double {
         val delta = 6.0 / 29.0
-        return if (t > delta * delta * delta) {
-            t.pow(1.0 / 3.0)
+        val cube = delta * delta * delta
+        return if (t > cube) {
+            Math.cbrt(t)
         } else {
             t / (3.0 * delta * delta) + 4.0 / 29.0
         }

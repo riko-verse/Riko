@@ -139,7 +139,7 @@ class CoachOverlayController(
         ).apply {
             gravity = Gravity.BOTTOM or Gravity.END
             x = 24
-            y = 480
+            y = 140
         }
 
         windowManager.addView(button, params)

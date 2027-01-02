@@ -77,13 +77,13 @@ data class GameProfile(
             GameProfile(
                 packageName = packageName,
                 type = "puzzle.water_sort",
-                board = NormalizedRect(x = 0.02f, y = 0.15f, w = 0.96f, h = 0.62f),
+                board = NormalizedRect(x = 0.02f, y = 0.14f, w = 0.96f, h = 0.69f),
                 elements = listOf("tube", "color_layer", "undo_button"),
                 gestures = mapOf("pour" to "tap(source) -> tap(target)"),
                 blockedZones = listOf("shop", "buy_button", "top_bar", "bottom_controls"),
                 blockedRects = listOf(
-                    NormalizedRect(x = 0f, y = 0f, w = 1f, h = 0.14f),
-                    NormalizedRect(x = 0f, y = 0.80f, w = 1f, h = 0.20f)
+                    NormalizedRect(x = 0f, y = 0f, w = 1f, h = 0.13f),
+                    NormalizedRect(x = 0f, y = 0.84f, w = 1f, h = 0.16f)
                 ),
                 settleMs = 600L,
                 multiplayer = false,
